@@ -26,8 +26,9 @@ const asyncJwtVerify = util.promisify<
   JwtPayload
 >(jwt.verify);
 
+
 export const generateJWT = async (user: User): Promise<string> => {
-  const tokenData = { roles: user.roles };
+  const tokenData = { };
 
   const signOptions = {
     expiresIn: Math.floor(JWT_EXPIRATION_INTERVAL),
