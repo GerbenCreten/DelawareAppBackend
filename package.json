@@ -2,16 +2,24 @@
   "name": "2025-nodejs-aalst1",
   "version": "1.0.0",
   "description": "node js voor SDP II",
+  "prisma": {
+    "schema": "src/data/schema.prisma",
+    "seed": "tsx ./src/data/seed.ts"
+  },
   "scripts": {
     "dev": "ts-node-dev --respawn src/index.ts",
     "test": "env-cmd -f .env.test jest --runInBand"
   },
   "dependencies": {
+    "@prisma/client": "^6.4.1",
+    "@types/node": "^22.13.9",
+    "argon2": "^0.41.1",
     "config": "^3.3.12",
     "dotenv": "^16.4.7",
     "env-cmd": "^10.1.0",
     "express": "^4.21.2",
-    "prisma": "^6.4.1"
+    "prisma": "^6.4.1",
+    "tsx": "^4.19.3"
   },
   "devDependencies": {
     "@types/config": "^3.3.5",
