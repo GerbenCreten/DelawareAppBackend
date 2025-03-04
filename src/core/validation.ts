@@ -21,7 +21,7 @@ const validate = (scheme: RequestValidationSchemeInput | null) => {
     query: Joi.object(scheme?.query || {}),
   };
 
-  return (req: Request, res: Response, next: NextFunction) => {
+  return (req: Request, res: Response, next: NextFunction): void => {
     const errors: Record<string, any> = {};
 
     const { error: paramsErrors, value: paramsValue } =
@@ -49,14 +49,14 @@ const validate = (scheme: RequestValidationSchemeInput | null) => {
     }
 
     if (Object.keys(errors).length > 0) {
-      return res.status(400).json({
+      res.status(400).json({
         message: 'Validation failed, check details for more information',
         code: 'VALIDATION_FAILED',
         details: errors,
       });
+    } else {
+      next();
     }
-
-    next();
   };
 };
 
