@@ -19,4 +19,4 @@ To start the development server with hot-reload:
 npm run dev
 ```
 
-This will start the application on the default port 3000. You can access it at <http://localhost:3000>.
+This will start the application on the default port 9000. You can access it at <http://localhost:9000>.
