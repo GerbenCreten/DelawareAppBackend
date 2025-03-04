@@ -3,6 +3,8 @@ import { Router } from 'express';
 import express from 'express';
 import * as userService from '../service/user';
 import type { LoginResponse, LoginRequest } from '../types/user';
+import validate from '../core/validation';
+
 
 const router = Router();
 
