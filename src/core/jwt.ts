@@ -33,7 +33,7 @@ export const generateJWT = async (user: User): Promise<string> => {
   const tokenData = { };
 
   const signOptions = {
-    expiresIn: Math.floor(JWT_EXPIRATION_INTERVAL),
+    expiresIn: JWT_EXPIRATION_INTERVAL,
     audience: JWT_AUDIENCE,
     issuer: JWT_ISSUER,
     subject: `${user.id}`,
