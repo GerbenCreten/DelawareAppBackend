@@ -8,3 +8,15 @@
 | Hase van Berkel | [HasevanBerkel](https://github.com/HasevanBerkel)|
 | Hendrik-Jan Jeddens | [hendrikjanjeddens](https://github.com/hendrikjanjeddens) |
 | Gerben Creten | [GerbenCreten](https://github.com/GerbenCreten) |
+
+## Getting Started
+
+### Running the Application
+
+To start the development server with hot-reload:
+
+```bash
+npm run dev
+```
+
+This will start the application on the default port 3000. You can access it at <http://localhost:3000>.
