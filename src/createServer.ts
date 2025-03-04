@@ -1,9 +1,9 @@
 import express from 'express';
 import type { Express } from 'express';
 // import { initializeData, shutdownData } from './data';
-// import installMiddlewares from './core/installMiddlewares';
+import installMiddlewares from './core/installMiddlewares';
 import installRest from './rest';
-// import { getLogger } from './core/logging';
+import { getLogger } from './core/logging';
 import config from 'config';
 
 export interface Server {
@@ -14,7 +14,7 @@ export interface Server {
 
 export default async function createServer(): Promise<Server> {
   const app: Express = express();
-  // installMiddlewares(app);
+  installMiddlewares(app);
   // await initializeData();
   installRest(app);
 
@@ -24,12 +24,12 @@ export default async function createServer(): Promise<Server> {
       new Promise<void>((resolve) => {
         const port = config.get<number>("server.port");
         app.listen(port, () => {
-          console.log(`🚀 Server listening on port ${port}`);
+          getLogger().info(`🚀 Server listening at http://localhost:${port}`);
           resolve();
         });
       }),
     stop: async () => {
-      console.log('👋 Goodbye!');
+      getLogger().info('👋 Goodbye!');
       app.removeAllListeners();
       // await shutdownData();
     },

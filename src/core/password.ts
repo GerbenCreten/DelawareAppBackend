@@ -1,4 +1,3 @@
-// src/core/password.ts
 import config from 'config';
 import argon2 from 'argon2';
 
