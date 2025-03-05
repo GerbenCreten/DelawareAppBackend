@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Address {
+  id          Int     @id @default(autoincrement())
+  country     String  
+  place       String  
+  street      String  
+  number      String  
+  postcode    String  
+  countryCode String  
+  sites       Site[]
+  users       User[]
+}
+
+model Site {
+  id               Int     @id @default(autoincrement())
+  name             String  
+  addressId        Int
+  address          Address  @relation(fields: [addressId], references: [id])
+  coordinator      Int
+  coordinatorUser  User @relation(fields: [coordinator], references: [id], name: "Coordinator")
+  locations        Location[]
+  machines         Machine[]
+}
+
+model User {
+  id          Int     @id @default(autoincrement())
+  firstname   String  
+  lastname    String  
+  dateOfBirth DateTime
+  email       String  @unique
+  phone       String? 
+  status      Boolean @default(true)
+  passwordHash String 
+  addressId   Int
+  address     Address  @relation(fields: [addressId], references: [id])
+  roleId      Int
+  role        Role     @relation(fields: [roleId], references: [id])
+  sites       Site[]   @relation("Coordinator")
+  uptimesStarted Uptime[] @relation("UptimeStartedBy") 
+  uptimesEnded   Uptime[] @relation("UptimeEndedBy")   
+  services    Service[]
+}
+
+model Role {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+  users User[]
+}
+
+model Machine {
+  id              Int      @id @default(autoincrement())
+  code            String   @unique
+  status          String   
+  productionStatus String  
+  productionInfo  String   
+  siteId         Int
+  site           Site      @relation(fields: [siteId], references: [id])
+  lastService    Int?
+  nextService    Int?
+  locationId     Int
+  location       Location  @relation(fields: [locationId], references: [id])
+  uptimes        Uptime[]
+  services       Service[]
+}
+
+model Location {
+  id      Int     @id @default(autoincrement())
+  building String  
+  floor    String  
+  room     String  
+  spot     String  
+  siteId   Int
+  site     Site   @relation(fields: [siteId], references: [id])
+  machines Machine[]
+}
+
+model Service {
+  id            Int      @id @default(autoincrement())
+  start         DateTime
+  end           DateTime?
+  reason        String   
+  serviceRapport Bytes
+  comments      Bytes?
+  status        String   
+  technicianId  Int
+  technician    User @relation(fields: [technicianId], references: [id])
+  machineId     Int
+  machine       Machine @relation(fields: [machineId], references: [id])
+}
+
+model Uptime {
+  id         Int      @id @default(autoincrement())
+  startedAt  DateTime
+  startedBy  Int
+  startedByUser User @relation(fields: [startedBy], references: [id], name: "UptimeStartedBy") 
+  endedAt    DateTime?
+  endedBy    Int?
+  endedByUser User? @relation(fields: [endedBy], references: [id], name: "UptimeEndedBy") 
+  machineId  Int
+  machine    Machine @relation(fields: [machineId], references: [id])
+  dailyIndicators DailyIndicators[]
+}
+
+model DailyIndicators {
+  id            Int     @id @default(autoincrement())
+  date          DateTime
+  uptimeId      Int
+  uptime        Uptime  @relation(fields: [uptimeId], references: [id])
+  unitsProduced Int
+  scrapProduced Int
+}
