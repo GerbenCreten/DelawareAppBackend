@@ -1,30 +1,32 @@
-import { hashPassword, verifyPassword } from '../core/password';
-import { generateJWT } from '../core/jwt';
 import { prisma } from '../data';
-import ServiceError from '../core/serviceError'; 
+import { verifyPassword } from '../core/password';
+import { generateJWT } from '../core/jwt';
+import ServiceError from '../core/ServiceError';
 
 
 export const login = async (
-    email: string,
-    password: string,
-  ): Promise<string> => {
-    const user = await prisma.user.findUnique({ where: { email } }); 
-  
-    if (!user) {
-      // DO NOT expose we don't know the user
-      throw ServiceError.unauthorized(
-        'The given email and password do not match',
-      );
-    }
-  
-    const passwordValid = await verifyPassword(password, user.password_hash);
-  
-    if (!passwordValid) {
-      // DO NOT expose we know the user but an invalid password was given
-      throw ServiceError.unauthorized(
-        'The given email and password do not match',
-      );
-    }
-  
-    return await generateJWT(user);
+  email: string,
+  password: string
+): Promise<{ token: string; }> => {
+  const staffMember = await prisma.user.findUnique({ where: { email } });
+
+  if (!staffMember) {
+    throw ServiceError.unauthorized('Invalid email or password');
+  }
+
+  const isValid = await verifyPassword(password, staffMember.passwordHash);
+
+  if (!isValid) {
+    throw ServiceError.unauthorized('Invalid email or password');
+  }
+
+  const token = await generateJWT({
+    ...staffMember,
+    password_hash: staffMember.passwordHash,
+  });
+
+  return {
+    token,
   };
+};
+
