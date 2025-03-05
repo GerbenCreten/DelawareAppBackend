@@ -15,6 +15,8 @@ export default {
       },
       argon: {
         hashLength: 32,
+        timeCost: 6,
+        memoryCost: 131072,
       },
     },
   };

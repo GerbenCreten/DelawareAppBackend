@@ -9,6 +9,7 @@ export default {
         secret: 'development-secret-key',
       },
       argon: {
+        hashLength: 32,
         timeCost: 6,
         memoryCost: 131072,
       },

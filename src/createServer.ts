@@ -1,6 +1,6 @@
 import express from 'express';
 import type { Express } from 'express';
-// import { initializeData, shutdownData } from './data';
+import { initializeData, shutdownData } from './data';
 import installMiddlewares from './core/installMiddlewares';
 import installRest from './rest';
 import { getLogger } from './core/logging';
@@ -15,7 +15,7 @@ export interface Server {
 export default async function createServer(): Promise<Server> {
   const app: Express = express();
   installMiddlewares(app);
-  // await initializeData();
+  await initializeData();
   installRest(app);
 
   return {
@@ -31,7 +31,7 @@ export default async function createServer(): Promise<Server> {
     stop: async () => {
       getLogger().info('👋 Goodbye!');
       app.removeAllListeners();
-      // await shutdownData();
+      await shutdownData();
     },
   };
 }
