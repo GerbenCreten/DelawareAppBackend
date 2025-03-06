@@ -1,5 +1,5 @@
 import type { Express } from 'express';
-import bodyParser from 'body-parser';
+import express from 'express'; 
 import config from 'config';
 import cors from 'cors';
 import { loggingMiddleware } from './loggingMiddleware';
@@ -12,6 +12,5 @@ const corsOptions = {
 export default function installMiddlewares(app: Express) {
   app.use(cors(corsOptions));
   app.use(loggingMiddleware);
-  app.use(bodyParser.json());
+  app.use(express.json()); 
 }
- 
