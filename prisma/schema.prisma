@@ -28,6 +28,7 @@ model Site {
   coordinatorUser  User @relation(fields: [coordinator], references: [id], name: "Coordinator")
   locations        Location[]
   machines         Machine[]
+  isDeleted        Boolean  @default(false)
 }
 
 model User {
