@@ -4,9 +4,7 @@ import ServiceError from "../core/ServiceError";
 
 const prisma = new PrismaClient();
 
-/**
- * Returns a list of sites accessible to the logged-in user.
- */
+
 export async function getSitesForUser(
   user: { id: number; role: string }
 ): Promise<SiteSummary[]> {
@@ -14,7 +12,6 @@ export async function getSitesForUser(
     let sites;
 
     if (user.role === "Manager") {
-      // Manager sees all sites.
       sites = await prisma.site.findMany({
         include: {
           _count: { select: { machines: true } },
@@ -28,7 +25,6 @@ export async function getSitesForUser(
         },
       });
     } else if (user.role === "Responsible") {
-      // Responsible sees only the sites they coordinate.
       sites = await prisma.site.findMany({
         where: { coordinator: user.id },
         include: {
@@ -43,7 +39,6 @@ export async function getSitesForUser(
         },
       });
     } else if (user.role === "Technician") {
-      // Technician sees sites where they have an assigned machine.
       sites = await prisma.site.findMany({
         where: {
           machines: {
@@ -83,9 +78,7 @@ export async function getSitesForUser(
   }
 }
 
-/**
- * Get detailed information for a specific site, including its machines.
- */
+
 export async function getSiteByIdForUser(
   user: { id: number; role: string },
   siteId: number
@@ -93,7 +86,6 @@ export async function getSiteByIdForUser(
   let site;
 
   if (user.role === "Manager") {
-    // Manager: can see any site.
     site = await prisma.site.findUnique({
       where: { id: siteId },
       include: {
@@ -124,7 +116,6 @@ export async function getSiteByIdForUser(
       },
     });
   } else if (user.role === "Responsible") {
-    // Responsible: can see the site only if they coordinate it.
     site = await prisma.site.findFirst({
       where: {
         id: siteId,
@@ -158,7 +149,6 @@ export async function getSiteByIdForUser(
       },
     });
   } else if (user.role === "Technician") {
-    // Technician: can see the site if at least one assigned machine exists for them.
     site = await prisma.site.findFirst({
       where: {
         id: siteId,
@@ -202,7 +192,6 @@ export async function getSiteByIdForUser(
   }
 
   if (!site) {
-    // For non-manager users, if a site is not found due to access restrictions, throw forbidden.
     if (user.role !== "Manager") {
       throw ServiceError.forbidden("You do not have access to this site");
     }
@@ -224,9 +213,7 @@ export async function getSiteByIdForUser(
   };
 }
 
-/**
- * Create a new site (Manager only).
- */
+
 export async function createSite(
   user: { id: number; role: string },
   data: { name: string; addressId: number; coordinator: number }
@@ -246,9 +233,7 @@ export async function createSite(
   return site;
 }
 
-/**
- * Update site details (Manager only).
- */
+
 export async function updateSite(
   user: { id: number; role: string },
   siteId: number,
@@ -277,10 +262,7 @@ export async function updateSite(
   return updated;
 }
 
-/**
- * Soft delete a site (Manager only).
- * (If you’re not using soft deletion, consider using prisma.site.delete())
- */
+
 export async function softDeleteSite(
   user: { id: number; role: string },
   siteId: number
@@ -299,8 +281,7 @@ export async function softDeleteSite(
   const deleted = await prisma.site.update({
     where: { id: siteId },
     data: {
-      // Uncomment if using soft deletion:
-      // isDeleted: true,
+      isDeleted: true,
     },
   });
 
