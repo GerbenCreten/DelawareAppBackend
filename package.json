@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "ts-node-dev --respawn src/index.ts",
     "test": "env-cmd -f .env.test jest --runInBand",
-    "initdb": "npx prisma migrate dev --name init"
+    "initdb": "npx prisma migrate dev --name init",
+    "inittestdb": "env-cmd -f .env.test prisma migrate dev --skip-seed"
   },
   "dependencies": {
     "@prisma/client": "^6.4.1",
