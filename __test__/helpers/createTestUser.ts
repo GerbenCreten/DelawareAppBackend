@@ -1,14 +1,24 @@
 import { prisma } from '../../src/data';
 import { hashPassword } from '../../src/core/password';
 
+interface CreateTestUserOptions {
+  email?: string;
+  password?: string;
+  roleName?: string;
+  firstname?: string;
+  lastname?: string;
+}
+
 export async function createTestUser({
   email = 'test@example.com',
   password = 'password123',
   roleName = 'USER',
-} = {}) {
+  firstname = 'Test',
+  lastname = 'User',
+}: CreateTestUserOptions = {}) {
   await prisma.user.deleteMany({ where: { email } });
-  await prisma.address.deleteMany();
-  await prisma.role.deleteMany();
+  
+  
 
   const address = await prisma.address.create({
     data: {
@@ -27,8 +37,8 @@ export async function createTestUser({
 
   const user = await prisma.user.create({
     data: {
-      firstname: 'Test',
-      lastname: 'User',
+      firstname,
+      lastname,
       dateOfBirth: new Date('2000-01-01'),
       email,
       phone: '123456789',
@@ -39,5 +49,5 @@ export async function createTestUser({
     },
   });
 
-  return { user, password }; 
+  return { user, password, address };
 }
