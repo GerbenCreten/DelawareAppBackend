@@ -1,52 +1,63 @@
-import config from 'config';
-import type {
-  JwtPayload,
-  Secret,
-  SignOptions,
-  VerifyOptions,
-} from 'jsonwebtoken';
 import jwt from 'jsonwebtoken';
-import util from 'node:util';
-import type { User } from '../types/user.ts';
+import type { Secret, SignOptions, VerifyOptions, JwtPayload } from 'jsonwebtoken';
+import config from 'config';
+import type { User } from '@prisma/client';
 
-//import config
-const JWT_AUDIENCE = config.get<string>('auth.jwt.audience');
+// Extend the Prisma User type with a role property
+type AuthUser = User & { role: { name: string } };
+
 const JWT_SECRET = config.get<string>('auth.jwt.secret');
+const JWT_AUDIENCE = config.get<string>('auth.jwt.audience');
 const JWT_ISSUER = config.get<string>('auth.jwt.issuer');
-const JWT_EXPIRATION_INTERVAL = config.get<number>(
-  'auth.jwt.expirationInterval',
-);
+const JWT_EXPIRATION_INTERVAL = config.get<number>('auth.jwt.expirationInterval');
 
-// gestolen code
-const asyncJwtSign = util.promisify<JwtPayload, Secret, SignOptions, string>(
-  jwt.sign,
-);
-const asyncJwtVerify = util.promisify<
-  string,
-  Secret,
-  VerifyOptions,
-  JwtPayload
->(jwt.verify);
+const signJWT = (payload: object, secretOrPrivateKey: Secret, options?: SignOptions): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    jwt.sign(payload, secretOrPrivateKey, options || {}, (err, token) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(token as string);
+      }
+    });
+  });
+};
 
+const verifyJWT = (token: string, secretOrPublicKey: Secret, options?: VerifyOptions): Promise<JwtPayload> => {
+  return new Promise((resolve, reject) => {
+    jwt.verify(token, secretOrPublicKey, options || {}, (err, decoded) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(decoded as JwtPayload);
+      }
+    });
+  });
+};
 
-export const generateJWT = async (user: User): Promise<string> => {
-  const tokenData = { };
+export const generateJWT = async (user: AuthUser): Promise<string> => {
+  const payload = {
+    id: user.id,
+    email: user.email,
+    name: `${user.firstname} ${user.lastname}`,
+    role: user.role.name,  // Now type-safe via AuthUser
+  };
 
-  const signOptions = {
+  const options: SignOptions = {
     expiresIn: JWT_EXPIRATION_INTERVAL,
     audience: JWT_AUDIENCE,
     issuer: JWT_ISSUER,
-    subject: `${user.id}`,
+    subject: user.id.toString(),
   };
 
-  return asyncJwtSign(tokenData, JWT_SECRET, signOptions);
+  return signJWT(payload, JWT_SECRET, options);
 };
 
-export const verifyJWT = async (authToken: string): Promise<JwtPayload> => {
-  const verifyOptions = {
+export const verifyJWTToken = async (token: string): Promise<JwtPayload> => {
+  const options: VerifyOptions = {
     audience: JWT_AUDIENCE,
     issuer: JWT_ISSUER,
   };
 
-  return asyncJwtVerify(authToken, JWT_SECRET, verifyOptions);
+  return verifyJWT(token, JWT_SECRET, options);
 };
