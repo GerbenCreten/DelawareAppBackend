@@ -7,10 +7,9 @@ export const login = async (
   email: string,
   password: string
 ): Promise<{ token: string }> => {
-  // Include the role in the query so that generateJWT can access user.role.name
   const staffMember = await prisma.user.findUnique({
     where: { email },
-    include: { role: true }, // fetch the related role
+    include: { role: true }, 
   });
 
   if (!staffMember) {
@@ -22,7 +21,6 @@ export const login = async (
     throw ServiceError.unauthorized('Invalid email or password');
   }
 
-  // Generate the token using the full staffMember data (including role)
   const token = await generateJWT(staffMember);
   return { token };
 };

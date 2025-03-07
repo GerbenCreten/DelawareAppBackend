@@ -79,7 +79,7 @@ export async function getSitesForUser(
 }
 
 
-export async function getSiteByIdForUser(
+export async function getSiteById(
   user: { id: number; role: string },
   siteId: number
 ) {
