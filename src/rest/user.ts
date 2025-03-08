@@ -19,7 +19,7 @@ router.get(
       try {
         getLogger().info("Fetching users with roles");
         const user = (req as any).user;
-        const users = await userService.getUsersWithRoles(user);
+        const users = await userService.getUsersWithRoles(user, Number(req.params.id));
         return res.json({ items: users });
       } catch (err: any) {
         if (err instanceof ServiceError) {

@@ -16,10 +16,12 @@ export interface LoginRequest {
   }
 export interface PublicUser extends Pick<User, 'id' | 'email'> {}
 
-export interface UserSummary extends Entity {
+export interface UserSummary{
+  id: number;
   name: string;
-  roles: string[];
+  userRoles: { roleId: number }[];
   status: boolean;
 }
 
 export type UserSummaryList = UserSummary[];
+

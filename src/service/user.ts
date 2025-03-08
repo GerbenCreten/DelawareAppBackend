@@ -29,8 +29,8 @@ export const login = async (
   return { token };
 };
 
-export const getUsersWithRoles = async (  user: { id: number, role: String }): Promise<any> => {
-  try{
+export const getUsersWithRoles = async (user: { id: number, role: String }, pageNr: number): Promise<UserSummary[]> => {
+  try {
     const userRoles = await prisma.user.findUnique({
       where: { id: user.id },
       select: { userRoles: true },
@@ -40,8 +40,12 @@ export const getUsersWithRoles = async (  user: { id: number, role: String }): P
       throw ServiceError.notFound('User not found');
     }
     if (userRoles.userRoles.some(role => role.roleId === 4)) {
-      let items;
-      items = await prisma.user.findMany({
+      const itemsPerPage = 10;
+      const skip = (pageNr - 1) * itemsPerPage;
+
+      let items = await prisma.user.findMany({
+        skip,
+        take: itemsPerPage,
         select: {
           id: true,
           firstname: true,
@@ -52,21 +56,23 @@ export const getUsersWithRoles = async (  user: { id: number, role: String }): P
       });
 
       // Combine firstname and lastname into name and format output
-      items = items.map(user => ({
+      const itemSummary = items.map(user => ({
         id: user.id,
         name: `${user.firstname} ${user.lastname}`,
         userRoles: user.userRoles,
         status: user.status,
       }));
 
-      return items;
+      return itemSummary;
     }
+    // Add return statement for cases where user does not have the required role
+    return [];
   } 
   catch (error) {
-      if (error instanceof ServiceError) {
-        throw error;
-      }
-      throw ServiceError.internalServerError("Error fetching sites");
+    if (error instanceof ServiceError) {
+      throw error;
     }
+    throw ServiceError.internalServerError("Error fetching sites");
+  }
 };
 
