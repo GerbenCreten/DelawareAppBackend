@@ -2,6 +2,7 @@ import { prisma } from '../data';
 import { verifyPassword } from '../core/password';
 import { generateJWT } from '../core/jwt';
 import ServiceError from '../core/ServiceError';
+import type { UserSummary, UserSummaryList } from '../types/user';
 
 export const login = async (
   email: string,
@@ -23,4 +24,7 @@ export const login = async (
 
   const token = await generateJWT(staffMember);
   return { token };
+};
+export const getUsersWithRoles = async (): Promise<UserSummary[]> => {
+  
 };

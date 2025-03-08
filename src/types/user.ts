@@ -15,3 +15,11 @@ export interface LoginRequest {
     token: string;
   }
 export interface PublicUser extends Pick<User, 'id' | 'email'> {}
+
+export interface UserSummary extends Entity {
+  name: string;
+  roles: string[];
+  status: boolean;
+}
+
+export type UserSummaryList = UserSummary[];
