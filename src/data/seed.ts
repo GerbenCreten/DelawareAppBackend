@@ -12,6 +12,7 @@ async function main() {
       { id: 1, name: "Manager" },
       { id: 2, name: "Responsible" },
       { id: 3, name: "Technician" },
+      { id: 4, name: "Admin" },
     ],
   });
 
@@ -92,6 +93,33 @@ async function main() {
       addressId: 3,
       roleId: 3, // Technician
     },
+  });
+
+  await prisma.user.create({
+    data: {
+      id: 4,
+      email: "admin@example.com",
+      passwordHash: password_hash,
+      firstname: "Admin",
+      lastname: "User",
+      dateOfBirth: new Date("1980-01-01"),
+      phone: "+32470123457",
+      status: true,
+      addressId: 1,
+      roleId: 4, // Admin
+    },
+  });
+
+  // Assign roles to users
+  await prisma.userRoles.createMany({
+    data: [
+      { userId: 1, roleId: 1 }, // Gerben as Manager
+      { userId: 2, roleId: 2 }, // Alice as Responsible
+      { userId: 3, roleId: 3 }, // Hase as Technician
+      { userId: 4, roleId: 4 }, // Admin User as Admin
+      { userId: 1, roleId: 4 }, // Gerben also as Admin
+      { userId: 2, roleId: 3 }, // Alice also as Technician
+    ],
   });
 
   // Create sites with different coordinators:

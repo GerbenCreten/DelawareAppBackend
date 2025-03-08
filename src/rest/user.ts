@@ -1,10 +1,11 @@
 import { Router, Request, Response } from "express";
 import asyncHandler from "../utils/asyncHandler";
 import ServiceError from "../core/ServiceError";
-import * as userService from "../service/site";
+import * as userService from "../service/user";
 import { createSiteSchema, updateSiteSchema, idSchema } from "../validation/site";
 import { validateRequest } from "../core/validation";
 import { getLogger } from '../core/logging';
+import { getUsersWithRoles } from "../service/user";
 
 const router = Router();
 
@@ -16,8 +17,10 @@ router.get(
   
     //   const user = (req as any).user;
       try {
-        const users = await userService.getUsers();
-        return res.json({ items: sites });
+        getLogger().info("Fetching users with roles");
+        const user = (req as any).user;
+        const users = await userService.getUsersWithRoles(user);
+        return res.json({ items: users });
       } catch (err: any) {
         if (err instanceof ServiceError) {
           if (err.isForbidden) return res.status(403).json({ message: err.message });
@@ -29,4 +32,6 @@ router.get(
       }
     })
   );
+
+  export default router;
   
