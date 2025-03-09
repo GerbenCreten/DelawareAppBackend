@@ -37,7 +37,7 @@ router.get(
   //post user as admin voor Use case beheren gebruikers
   router.post(
     "/",
-    validateRequest({ body: createUserSchema as any }), // Ensure the correct type is used
+    validateRequest({ body: createUserSchema }), // Use the corrected schema
     asyncHandler(async (req: Request, res: Response) => {
       const user = (req as any).user;
       try {
