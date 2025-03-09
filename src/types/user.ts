@@ -19,9 +19,9 @@ export interface PublicUser extends Pick<User, 'id' | 'email'> {}
 export interface UserSummary{
   id: number;
   name: string;
-  userRoles: { roleId: number }[];
+  role: string;
   status: boolean;
 }
-
-export type UserSummaryList = UserSummary[];
-
+export interface createUserSchema {
+  
+}

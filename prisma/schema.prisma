@@ -48,20 +48,12 @@ model User {
   uptimesStarted Uptime[] @relation("UptimeStartedBy") 
   uptimesEnded   Uptime[] @relation("UptimeEndedBy")   
   services    Service[]
-  userRoles   UserRoles[]
 }
-model UserRoles {
-  id Int @id @default(autoincrement())
-  userId Int
-  user User @relation(fields: [userId], references: [id])
-  roleId Int
-  role Role @relation(fields: [roleId], references: [id])
-}
+
 model Role {
   id   Int    @id @default(autoincrement())
   name String @unique
   users User[]
-  userRoles UserRoles[]
 }
 
 model Machine {

@@ -1,11 +1,12 @@
 import { prisma } from '../data';
-import { verifyPassword } from '../core/password';
+import { hashPassword, verifyPassword } from '../core/password';
 import { generateJWT } from '../core/jwt';
 import ServiceError from '../core/ServiceError';
-import type { UserSummary, UserSummaryList } from '../types/user';
+import type { UserSummary } from '../types/user';
 import { getLogger } from '../core/logging';
 import { get } from 'http';
 import c from 'config';
+import { syslog } from 'winston/lib/winston/config';
 
 export const login = async (
   email: string,
@@ -31,15 +32,9 @@ export const login = async (
 
 export const getUsersWithRoles = async (user: { id: number, role: String }, pageNr: number): Promise<UserSummary[]> => {
   try {
-    const userRoles = await prisma.user.findUnique({
-      where: { id: user.id },
-      select: { userRoles: true },
-    });
-
-    if (!userRoles) {
-      throw ServiceError.notFound('User not found');
-    }
-    if (userRoles.userRoles.some(role => role.roleId === 4)) {
+   
+    getLogger().info("role " + user.role);
+    if (user.role = "admin") {
       const itemsPerPage = 10;
       const skip = (pageNr - 1) * itemsPerPage;
 
@@ -50,7 +45,7 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
           id: true,
           firstname: true,
           lastname: true,
-          userRoles: { select: { roleId: true } },
+          role: true,
           status: true,
         },
       });
@@ -59,7 +54,7 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
       const itemSummary = items.map(user => ({
         id: user.id,
         name: `${user.firstname} ${user.lastname}`,
-        userRoles: user.userRoles,
+        role : user.role.name,
         status: user.status,
       }));
 
@@ -75,4 +70,31 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
     throw ServiceError.internalServerError("Error fetching sites");
   }
 };
+
+export async function createUser(
+  user: { id: number; role: string },
+  data: { firstname: string; lastname: string; birthDate: string; addressId: number;
+     email: string; gsm?: string; roleid: number; password: string }
+) {
+  if (user.role !== "Admin") {
+    throw ServiceError.forbidden("Only admins can create a user");
+  }
+  const birthDate = new Date(data.birthDate);
+  const hashedPassword = await hashPassword(data.password);
+  const userData = await prisma.user.create({
+    data: {
+      firstname: data.firstname,
+      lastname: data.lastname,
+      dateOfBirth: birthDate,
+      email: data.email,
+      phone: data.gsm,
+      status: true,
+      passwordHash:  hashedPassword,
+      addressId: data.addressId,
+      roleId: data.roleid, // Add this line
+    },
+  });
+
+  return userData;
+}
 
