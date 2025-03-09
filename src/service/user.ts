@@ -94,7 +94,8 @@ export async function createUser(
       roleId: data.roleid, // Add this line
     },
   });
-
-  return userData;
+  //remove password from response
+  const { passwordHash, ...userWithoutPassword } = userData;
+  return userWithoutPassword;
 }
 
