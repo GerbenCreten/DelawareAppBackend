@@ -132,3 +132,33 @@ export async function updateUser(
   return updatedUser;
 }
 
+export async function getUserById(
+  user: { id: number; role: string },
+  userId: number
+) {
+  if (user.role !== "Admin") {
+    throw ServiceError.forbidden("Only admins can view user details");
+  }
+
+  const userDetails = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      firstname: true,
+      lastname: true,
+      dateOfBirth: true,
+      email: true,
+      phone: true,
+      status: true,
+      addressId: true,
+      roleId: true,
+    },
+  });
+
+  if (!userDetails) {
+    throw ServiceError.notFound("User not found");
+  }
+
+  return userDetails;
+}
+
