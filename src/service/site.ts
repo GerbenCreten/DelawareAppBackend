@@ -10,7 +10,7 @@ export async function getSitesForUser(
 ): Promise<SiteSummary[]> {
   try {
     let sites;
-
+    //TODO: herschrijven zodat je externe klasse gebruikt voor de verschillende rollen
     if (user.role === "Manager") {
       sites = await prisma.site.findMany({
         include: {
