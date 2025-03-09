@@ -99,3 +99,36 @@ export async function createUser(
   return userWithoutPassword;
 }
 
+export async function updateUser(
+  user: { id: number; role: string },
+  userId: number,
+  data: { firstname?: string; lastname?: string; birthDate?: string; addressId?: number; email?: string; gsm?: string; roleid?: number; status?: boolean }
+) {
+  if (user.role !== "Admin") {
+    throw ServiceError.forbidden("Only admins can update a user");
+  }
+
+  const existingUser = await prisma.user.findUnique({
+    where: { id: userId },
+  });
+  if (!existingUser) {
+    throw ServiceError.notFound("User not found");
+  }
+
+  const updatedUser = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      firstname: data.firstname ?? existingUser.firstname,
+      lastname: data.lastname ?? existingUser.lastname,
+      dateOfBirth: data.birthDate ? new Date(data.birthDate) : existingUser.dateOfBirth,
+      email: data.email ?? existingUser.email,
+      phone: data.gsm ?? existingUser.phone,
+      addressId: data.addressId ?? existingUser.addressId,
+      roleId: data.roleid ?? existingUser.roleId,
+      status: data.status ?? existingUser.status,
+    },
+  });
+
+  return updatedUser;
+}
+

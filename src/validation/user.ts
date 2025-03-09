@@ -18,3 +18,14 @@ export const createUserSchema = Joi.object({
   addressId: Joi.number().required(),
   roleid: Joi.number().required(),
 });
+
+export const updateUserSchema = Joi.object({
+  firstname: Joi.string().optional(),
+  lastname: Joi.string().optional(),
+  birthDate: Joi.date().optional(),
+  email: Joi.string().email().optional(),
+  gsm: Joi.string().optional(),
+  status: Joi.boolean().optional(),
+  addressId: Joi.number().optional(),
+  roleid: Joi.number().optional(),
+});
