@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 async function main() {
   const password_hash = await hashPassword("testpassword123!");
 
-  // Create roles: Manager, Responsible, Technician
+  // Seed roles
   await prisma.role.createMany({
     data: [
       { id: 1, name: "Manager" },
@@ -16,7 +16,7 @@ async function main() {
     ],
   });
 
-  // Create addresses
+  // Seed addresses
   await prisma.address.createMany({
     data: [
       {
@@ -49,7 +49,7 @@ async function main() {
     ],
   });
 
-  // Create users individually (ensuring relations load properly)
+  // Seed specific users
   await prisma.user.create({
     data: {
       id: 1,
@@ -95,6 +95,7 @@ async function main() {
     },
   });
 
+  // Additional user from main branch: Admin user
   await prisma.user.create({
     data: {
       id: 4,
@@ -114,48 +115,45 @@ async function main() {
   for (let i = 5; i <= 24; i++) {
     await prisma.user.create({
       data: {
-      id: i,
-      email: `user${i}@example.com`,
-      passwordHash: password_hash,
-      firstname: `User${i}`,
-      lastname: `Lastname${i}`,
-      dateOfBirth: new Date(`199${i % 10}-01-01`),
-      phone: `+324701234${i}`,
-      status: Math.random() < 0.5, // Randomize status
-      addressId: (i % 3) + 1, // Cycle through addresses 1, 2, 3
-      roleId: (i % 4) + 1, // Cycle through roles 1, 2, 3, 4
+        id: i,
+        email: `user${i}@example.com`,
+        passwordHash: password_hash,
+        firstname: `User${i}`,
+        lastname: `Lastname${i}`,
+        dateOfBirth: new Date(`199${i % 10}-01-01`),
+        phone: `+324701234${i}`,
+        status: Math.random() < 0.5, // Randomize status
+        addressId: (i % 3) + 1, // Cycle through addresses 1, 2, 3
+        roleId: (i % 4) + 1, // Cycle through roles 1, 2, 3, 4
       },
     });
   }
 
-  // Assign roles to users
-
-
-  // Create sites with different coordinators:
+  // Create sites with different coordinators
   await prisma.site.createMany({
     data: [
       {
         id: 1,
         name: "Aalst Factory",
         addressId: 1,
-        coordinator: 2, // Coordinated by Responsible (Alice)
+        coordinator: 2, // Alice
       },
       {
         id: 2,
         name: "Ghent Production",
         addressId: 2,
-        coordinator: 1, // Coordinated by Manager (Gerben)
+        coordinator: 1, // Gerben
       },
       {
         id: 3,
         name: "Brussels Plant",
         addressId: 3,
-        coordinator: 2, // Coordinated by Responsible (Alice)
+        coordinator: 2, // Alice
       },
     ],
   });
 
-  // Create locations for each site
+  // Create locations
   await prisma.location.createMany({
     data: [
       { id: 1, building: "A", floor: "1", room: "101", spot: "A1", siteId: 1 },
@@ -164,47 +162,55 @@ async function main() {
     ],
   });
 
-  // Create machines for sites
+  // Create machines
   await prisma.machine.createMany({
     data: [
       {
         id: 1,
         code: "MACH-001",
-        status: "Draait",
-        productionStatus: "Gezond",
+        status: "Running",
+        productionStatus: "Healthy",
         productionInfo: "Manufacturing Parts",
+        technicianId: 3,
         siteId: 1,
         locationId: 1,
         lastService: null,
         nextService: null,
+        startedAt: new Date(),
+        startedById: 3,
       },
       {
         id: 2,
         code: "MACH-002",
-        status: "Gestopt",
-        productionStatus: "Nood aan onderhoud",
+        status: "Stopped",
+        productionStatus: "Needs maintenance",
         productionInfo: "Producing Gears",
+        technicianId: 3,
         siteId: 2,
         locationId: 2,
         lastService: null,
         nextService: null,
+        startedAt: new Date(),
+        startedById: 3,
       },
       {
         id: 3,
         code: "MACH-003",
-        status: "Draait",
-        productionStatus: "Gezond",
+        status: "Running",
+        productionStatus: "Healthy",
         productionInfo: "Assembling Components",
+        technicianId: 3,
         siteId: 3,
         locationId: 3,
         lastService: null,
         nextService: null,
+        startedAt: new Date(),
+        startedById: 3,
       },
     ],
   });
 
-  // Create services (maintenance records)
-  // Technician Hase (id: 3) is assigned services on machines in sites 2 and 3
+  // Create services
   await prisma.service.createMany({
     data: [
       {
@@ -214,7 +220,7 @@ async function main() {
         reason: "Regular Maintenance",
         serviceRapport: Buffer.from("Maintenance report 1"),
         comments: Buffer.from("Changed oil"),
-        status: "Voltooid",
+        status: "Completed",
         technicianId: 3,
         machineId: 2,
       },
@@ -225,7 +231,7 @@ async function main() {
         reason: "Emergency Repair",
         serviceRapport: Buffer.from("Emergency fix details"),
         comments: Buffer.from("Replaced filter"),
-        status: "In uitvoering",
+        status: "In progress",
         technicianId: 3,
         machineId: 3,
       },

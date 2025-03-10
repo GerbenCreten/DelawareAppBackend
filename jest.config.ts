@@ -159,6 +159,9 @@ const config: Config = {
     "**/?(*.)+(spec|test).[tj]s?(x)"
   ],
 
+  testPathIgnorePatterns: ["/__tests__/helpers/"]
+
+
   // An array of regexp pattern strings that are matched against all test paths, matched tests are skipped
   // testPathIgnorePatterns: [
   //   "\\\\node_modules\\\\"
