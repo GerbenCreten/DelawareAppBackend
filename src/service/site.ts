@@ -1,8 +1,7 @@
-import { PrismaClient } from "@prisma/client";
 import type { SiteSummary } from "../types/site";
 import ServiceError from "../core/ServiceError";
+import { prisma } from '../data';
 
-const prisma = new PrismaClient();
 
 
 export async function getSitesForUser(

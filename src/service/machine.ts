@@ -1,7 +1,6 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma } from '../data';
 import ServiceError from "../core/ServiceError";
 
-const prisma = new PrismaClient();
 
 
 function computeUptime(startedAt: Date | null, status: string): string {
