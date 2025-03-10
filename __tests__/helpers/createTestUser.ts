@@ -17,8 +17,6 @@ export async function createTestUser({
   lastname = 'User',
 }: CreateTestUserOptions = {}) {
   await prisma.user.deleteMany({ where: { email } });
-  
-  
 
   const address = await prisma.address.create({
     data: {
@@ -31,9 +29,12 @@ export async function createTestUser({
     },
   });
 
-  const role = await prisma.role.create({
-    data: { name: roleName },
-  });
+  let role = await prisma.role.findUnique({ where: { name: roleName } });
+  if (!role) {
+    role = await prisma.role.create({
+      data: { name: roleName },
+    });
+  }
 
   const user = await prisma.user.create({
     data: {
