@@ -20,3 +20,9 @@ npm run dev
 ```
 
 This will start the application on the default port 9000. You can access it at <http://localhost:9000>.
+
+
+# Setup
+1. npm install
+2. npm run initdb
+3. npm run dev

@@ -6,14 +6,17 @@ const prisma = new PrismaClient();
 async function main() {
   const password_hash = await hashPassword("testpassword123!");
 
+  // Seed roles
   await prisma.role.createMany({
     data: [
       { id: 1, name: "Manager" },
       { id: 2, name: "Responsible" },
       { id: 3, name: "Technician" },
+      { id: 4, name: "Admin" },
     ],
   });
 
+  // Seed addresses
   await prisma.address.createMany({
     data: [
       {
@@ -46,6 +49,7 @@ async function main() {
     ],
   });
 
+  // Seed specific users
   await prisma.user.create({
     data: {
       id: 1,
@@ -57,7 +61,7 @@ async function main() {
       phone: "+32470123456",
       status: true,
       addressId: 1,
-      roleId: 1, 
+      roleId: 1, // Manager
     },
   });
 
@@ -72,7 +76,7 @@ async function main() {
       phone: "+32471123456",
       status: true,
       addressId: 2,
-      roleId: 2, 
+      roleId: 2, // Responsible
     },
   });
 
@@ -87,33 +91,69 @@ async function main() {
       phone: "+32471234567",
       status: true,
       addressId: 3,
-      roleId: 3, 
+      roleId: 3, // Technician
     },
   });
 
+  // Additional user from main branch: Admin user
+  await prisma.user.create({
+    data: {
+      id: 4,
+      email: "admin@example.com",
+      passwordHash: password_hash,
+      firstname: "Admin",
+      lastname: "User",
+      dateOfBirth: new Date("1980-01-01"),
+      phone: "+32470123457",
+      status: true,
+      addressId: 1,
+      roleId: 4, // Admin
+    },
+  });
+
+  // Add 20 more users
+  for (let i = 5; i <= 24; i++) {
+    await prisma.user.create({
+      data: {
+        id: i,
+        email: `user${i}@example.com`,
+        passwordHash: password_hash,
+        firstname: `User${i}`,
+        lastname: `Lastname${i}`,
+        dateOfBirth: new Date(`199${i % 10}-01-01`),
+        phone: `+324701234${i}`,
+        status: Math.random() < 0.5, // Randomize status
+        addressId: (i % 3) + 1, // Cycle through addresses 1, 2, 3
+        roleId: (i % 4) + 1, // Cycle through roles 1, 2, 3, 4
+      },
+    });
+  }
+
+  // Create sites with different coordinators
   await prisma.site.createMany({
     data: [
       {
         id: 1,
         name: "Aalst Factory",
         addressId: 1,
-        coordinator: 2, 
+        coordinator: 2, // Alice
       },
       {
         id: 2,
         name: "Ghent Production",
         addressId: 2,
-        coordinator: 1, 
+        coordinator: 1, // Gerben
       },
       {
         id: 3,
         name: "Brussels Plant",
         addressId: 3,
-        coordinator: 2, 
+        coordinator: 2, // Alice
       },
     ],
   });
 
+  // Create locations
   await prisma.location.createMany({
     data: [
       { id: 1, building: "A", floor: "1", room: "101", spot: "A1", siteId: 1 },
@@ -122,6 +162,7 @@ async function main() {
     ],
   });
 
+  // Create machines
   await prisma.machine.createMany({
     data: [
       {
@@ -135,8 +176,8 @@ async function main() {
         locationId: 1,
         lastService: null,
         nextService: null,
-        startedAt: new Date(),  
-        startedById: 3,         
+        startedAt: new Date(),
+        startedById: 3,
       },
       {
         id: 2,
@@ -149,8 +190,8 @@ async function main() {
         locationId: 2,
         lastService: null,
         nextService: null,
-        startedAt: new Date(),  
-        startedById: 3,         
+        startedAt: new Date(),
+        startedById: 3,
       },
       {
         id: 3,
@@ -163,13 +204,13 @@ async function main() {
         locationId: 3,
         lastService: null,
         nextService: null,
-        startedAt: new Date(),  
-        startedById: 3,         
+        startedAt: new Date(),
+        startedById: 3,
       },
     ],
   });
 
-
+  // Create services
   await prisma.service.createMany({
     data: [
       {
