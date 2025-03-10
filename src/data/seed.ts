@@ -6,7 +6,6 @@ const prisma = new PrismaClient();
 async function main() {
   const password_hash = await hashPassword("testpassword123!");
 
-  // Create roles: Manager, Responsible, Technician
   await prisma.role.createMany({
     data: [
       { id: 1, name: "Manager" },
@@ -15,7 +14,6 @@ async function main() {
     ],
   });
 
-  // Create addresses
   await prisma.address.createMany({
     data: [
       {
@@ -48,7 +46,6 @@ async function main() {
     ],
   });
 
-  // Create users individually (ensuring relations load properly)
   await prisma.user.create({
     data: {
       id: 1,
@@ -60,7 +57,7 @@ async function main() {
       phone: "+32470123456",
       status: true,
       addressId: 1,
-      roleId: 1, // Manager
+      roleId: 1, 
     },
   });
 
@@ -75,7 +72,7 @@ async function main() {
       phone: "+32471123456",
       status: true,
       addressId: 2,
-      roleId: 2, // Responsible
+      roleId: 2, 
     },
   });
 
@@ -90,35 +87,33 @@ async function main() {
       phone: "+32471234567",
       status: true,
       addressId: 3,
-      roleId: 3, // Technician
+      roleId: 3, 
     },
   });
 
-  // Create sites with different coordinators:
   await prisma.site.createMany({
     data: [
       {
         id: 1,
         name: "Aalst Factory",
         addressId: 1,
-        coordinator: 2, // Coordinated by Responsible (Alice)
+        coordinator: 2, 
       },
       {
         id: 2,
         name: "Ghent Production",
         addressId: 2,
-        coordinator: 1, // Coordinated by Manager (Gerben)
+        coordinator: 1, 
       },
       {
         id: 3,
         name: "Brussels Plant",
         addressId: 3,
-        coordinator: 2, // Coordinated by Responsible (Alice)
+        coordinator: 2, 
       },
     ],
   });
 
-  // Create locations for each site
   await prisma.location.createMany({
     data: [
       { id: 1, building: "A", floor: "1", room: "101", spot: "A1", siteId: 1 },
@@ -127,47 +122,54 @@ async function main() {
     ],
   });
 
-  // Create machines for sites
   await prisma.machine.createMany({
     data: [
       {
         id: 1,
         code: "MACH-001",
-        status: "Draait",
-        productionStatus: "Gezond",
+        status: "Running",
+        productionStatus: "Healthy",
         productionInfo: "Manufacturing Parts",
+        technicianId: 3,
         siteId: 1,
         locationId: 1,
         lastService: null,
         nextService: null,
+        startedAt: new Date(),  
+        startedById: 3,         
       },
       {
         id: 2,
         code: "MACH-002",
-        status: "Gestopt",
-        productionStatus: "Nood aan onderhoud",
+        status: "Stopped",
+        productionStatus: "Needs maintenance",
         productionInfo: "Producing Gears",
+        technicianId: 3,
         siteId: 2,
         locationId: 2,
         lastService: null,
         nextService: null,
+        startedAt: new Date(),  
+        startedById: 3,         
       },
       {
         id: 3,
         code: "MACH-003",
-        status: "Draait",
-        productionStatus: "Gezond",
+        status: "Running",
+        productionStatus: "Healthy",
         productionInfo: "Assembling Components",
+        technicianId: 3,
         siteId: 3,
         locationId: 3,
         lastService: null,
         nextService: null,
+        startedAt: new Date(),  
+        startedById: 3,         
       },
     ],
   });
 
-  // Create services (maintenance records)
-  // Technician Hase (id: 3) is assigned services on machines in sites 2 and 3
+
   await prisma.service.createMany({
     data: [
       {
@@ -177,7 +179,7 @@ async function main() {
         reason: "Regular Maintenance",
         serviceRapport: Buffer.from("Maintenance report 1"),
         comments: Buffer.from("Changed oil"),
-        status: "Voltooid",
+        status: "Completed",
         technicianId: 3,
         machineId: 2,
       },
@@ -188,7 +190,7 @@ async function main() {
         reason: "Emergency Repair",
         serviceRapport: Buffer.from("Emergency fix details"),
         comments: Buffer.from("Replaced filter"),
-        status: "In uitvoering",
+        status: "In progress",
         technicianId: 3,
         machineId: 3,
       },
