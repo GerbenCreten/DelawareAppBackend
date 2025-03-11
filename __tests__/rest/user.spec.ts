@@ -333,5 +333,78 @@ describe('Users API', () => {
       expect(res.status).toBe(404);
     });
   });
+
+  describe('POST /api/users unauthorized', () => {
+    it("should return 401", async () => {
+      const res = await request(app)
+        .post("/api/users")
+        .send({
+          firstname: "New",
+          lastname: "User",
+          birthDate: "2000-01-01",
+          email: "newuser@example.com",
+          password: "password123",
+          addressId: 1,
+          roleid: 1
+        });
+      expect(res.status).toBe(401);
+    });
+  });
+
+  describe('POST /api/users access denied', () => {
+    it("should return 403", async () => {
+      const res = await request(app)
+        .post("/api/users")
+        .set("Authorization", `Bearer ${managerToken}`)
+        .send({
+          firstname: "New",
+          lastname: "User",
+          birthDate: "2000-01-01",
+          email: "newuser@example.com",
+          password: "password123",
+          addressId: 1,
+          roleid: 1
+        });
+      expect(res.status).toBe(403);
+    });
+  });
+
+  describe('POST /api/users', () => {
+    it("should create a new user with valid input", async () => {
+      const res = await request(app)
+        .post("/api/users")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          firstname: "New",
+          lastname: "User",
+          birthDate: "2000-01-01",
+          email: "newuser@example.com",
+          password: "password123",
+          addressId: 1,
+          roleid: 1
+        });
+      expect(res.status).toBe(201);
+      expect(res.body).toHaveProperty("id");
+      expect(res.body).toHaveProperty("firstname", "New");
+      expect(res.body).toHaveProperty("lastname", "User");
+      expect(res.body).toHaveProperty("email", "newuser@example.com");
+    });
+
+    it("should return 400 for invalid input", async () => {
+      const res = await request(app)
+        .post("/api/users")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          firstname: "New",
+          lastname: "User",
+          birthDate: "invalid-date",
+          email: "newuser@example.com",
+          password: "password123",
+          addressId: 1,
+          roleid: 1
+        });
+      expect(res.status).toBe(400);
+    });
+  });
   
 });
