@@ -236,4 +236,14 @@ describe('Users API', () => {
       expect(res.body.items[9]).toHaveProperty("status", true);
     });
   });
+  describe('GET /api/users/pages/:2', () => {
+    it("should return the last 2 users", async () => {
+      const res = await request(app)
+        .get("/api/users/pages/2")
+        .set("Authorization", `Bearer ${adminToken}`);
+        expect(res.status).toBe(200);
+        expect(res.body).toHaveProperty("items");
+        expect(res.body.items).toHaveLength(2);
+    });
+  });
 });

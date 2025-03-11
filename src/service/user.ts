@@ -34,7 +34,7 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
   try {
    
     getLogger().info("role " + user.role);
-    if (user.role === "admin") {
+    if (user.role == "Admin") {
       const itemsPerPage = 10;
       const skip = (pageNr - 1) * itemsPerPage;
 
