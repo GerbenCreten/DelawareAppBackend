@@ -2,44 +2,199 @@ import request from 'supertest';
 import { prisma } from '../../src/data';
 import { setupTestServer } from '../helpers/setupTestServer';
 import { createTestUser } from '../helpers/createTestUser';
+import { hashPassword } from '../../src/core/password';
 
-describe('User API', () => {
+describe('Users API', () => {
   let app: any;
+  let managerToken: string;
   let adminToken: string;
-  let testSiteId: number;
-  let adminAddressId: number;
-  let admin: any;
 
   beforeAll(async () => {
+    const passwordhash = await hashPassword("wachtwoord");
+    const data = {
+      users: [
+        {
+          id: 1,
+          email: "gerben@gmail.com",
+          passwordHash: passwordhash,
+          firstname: "Gerben",
+          lastname: "Smith",
+          dateOfBirth: new Date("1990-05-15"),
+          phone: "+32470123456",
+          status: true,
+          addressId: 1,
+          roleId: 4, // Admin
+        },
+        {
+          id: 2,
+          email: "user2@example.com",
+          passwordHash: passwordhash,
+          firstname: "User2",
+          lastname: "Lastname2",
+          dateOfBirth: new Date("1992-01-01"),
+          phone: "+3247012342",
+          status: true,
+          addressId: 2,
+          roleId: 1, // Manager
+        },
+        {
+          id: 3,
+          email: "user3@example.com",
+          passwordHash: passwordhash,
+          firstname: "User3",
+          lastname: "Lastname3",
+          dateOfBirth: new Date("1993-01-01"),
+          phone: "+3247012343",
+          status: true,
+          addressId: 3,
+          roleId: 1, // Manager
+        },
+        {
+          id: 4,
+          email: "user4@example.com",
+          passwordHash: passwordhash,
+          firstname: "User4",
+          lastname: "Lastname4",
+          dateOfBirth: new Date("1994-01-01"),
+          phone: "+3247012344",
+          status: true,
+          addressId: 1,
+          roleId: 1, // Manager
+        },
+        {
+          id: 5,
+          email: "user5@example.com",
+          passwordHash: passwordhash,
+          firstname: "User5",
+          lastname: "Lastname5",
+          dateOfBirth: new Date("1995-01-01"),
+          phone: "+3247012345",
+          status: true,
+          addressId: 2,
+          roleId: 1, // Manager
+        },
+        {
+          id: 6,
+          email: "user6@example.com",
+          passwordHash: passwordhash,
+          firstname: "User6",
+          lastname: "Lastname6",
+          dateOfBirth: new Date("1996-01-01"),
+          phone: "+3247012346",
+          status: true,
+          addressId: 3,
+          roleId: 1, // Manager
+        },
+        {
+          id: 7,
+          email: "user7@example.com",
+          passwordHash: passwordhash,
+          firstname: "User7",
+          lastname: "Lastname7",
+          dateOfBirth: new Date("1997-01-01"),
+          phone: "+3247012347",
+          status: true,
+          addressId: 1,
+          roleId: 1, // Manager
+        },
+        {
+          id: 8,
+          email: "user8@example.com",
+          passwordHash: passwordhash,
+          firstname: "User8",
+          lastname: "Lastname8",
+          dateOfBirth: new Date("1998-01-01"),
+          phone: "+3247012348",
+          status: true,
+          addressId: 2,
+          roleId: 1, // Manager
+        },
+        {
+          id: 9,
+          email: "user9@example.com",
+          passwordHash: passwordhash,
+          firstname: "User9",
+          lastname: "Lastname9",
+          dateOfBirth: new Date("1999-01-01"),
+          phone: "+3247012349",
+          status: true,
+          addressId: 3,
+          roleId: 1, // Manager
+        },
+        {
+          id: 10,
+          email: "user10@example.com",
+          passwordHash: passwordhash,
+          firstname: "User10",
+          lastname: "Lastname10",
+          dateOfBirth: new Date("2000-01-01"),
+          phone: "+32470123410",
+          status: true,
+          addressId: 1,
+          roleId: 1, // Manager
+        },
+        {
+          id: 11,
+          email: "user11@example.com",
+          passwordHash: passwordhash,
+          firstname: "User11",
+          lastname: "Lastname11",
+          dateOfBirth: new Date("2001-01-01"),
+          phone: "+32470123411",
+          status: true,
+          addressId: 2,
+          roleId: 1, // Manager
+        },
+        {
+          id: 12,
+          email: "user12@example.com",
+          passwordHash: passwordhash,
+          firstname: "User12",
+          lastname: "Lastname12",
+          dateOfBirth: new Date("2002-01-01"),
+          phone: "+32470123412",
+          status: true,
+          addressId: 3,
+          roleId: 1, // Manager
+        },
+      ],
+    };
+
     app = await setupTestServer();
-
-    const { user, password, address } = await createTestUser({
-      email: 'gerben@gmail.com',
-      password: 'testpassword123!',
-      roleName: 'Admin',
-      firstname: 'Gerben',
-      lastname: 'Smith',
+    await prisma.role.createMany({
+      data: [
+        { id: 1, name: "Manager" },
+        { id: 2, name: "Responsible" },
+        { id: 3, name: "Technician" },
+        { id: 4, name: "Admin" },
+      ],
     });
-    admin = user;
-    adminAddressId = address.id;
-
-    const loginResponse = await request(app)
+    await prisma.user.createMany({
+      data: data.users,
+    });
+    const loginResponseAdmin = await request(app)
       .post('/api/auth/login')
-      .send({ email: admin.email, password });
-      adminToken = loginResponse.body.token;
+      .send({ email: data.users[0].email, password: "wachtwoord" });
+    adminToken = loginResponseAdmin.body.token;
+    const loginResponseManager = await request(app)
+      .post('/api/auth/login')
+      .send({ email: data.users[1].email, password: "wachtwoord" });
+    managerToken = loginResponseManager.body.token;
   });
 
   afterAll(async () => {
     await prisma.user.deleteMany();
+    await prisma.role.deleteMany();
   });
 
-  describe('GET /api/users', () => {
-    it('should return a list of users for the admin', async () => {
+  describe('GET /api/users/pages/:1', () => {
+    it("should return the first 10 users", async () => {
       const res = await request(app)
-        .get('/api/users/pages/1')
-        .set('Authorization', `Bearer ${adminToken}`);
+        .get("/api/users/pages/1")
+        .set("Authorization", `Bearer ${adminToken}`);
       expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('items');
+      expect(res.body).toHaveProperty("items");
+      expect(res.body.items).toHaveLength(10);
     });
   });
 });
