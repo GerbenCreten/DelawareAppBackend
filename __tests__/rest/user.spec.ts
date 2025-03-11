@@ -12,6 +12,14 @@ describe('Users API', () => {
   beforeAll(async () => {
     const passwordhash = await hashPassword("wachtwoord");
     const data = {
+      adress: [
+        {
+          id: 1,
+          name: "Aalst Factory",
+          addressId: 1,
+          coordinator: 2,
+        }
+      ],
       users: [
         {
           id: 1,
@@ -161,6 +169,13 @@ describe('Users API', () => {
     };
 
     app = await setupTestServer();
+    await prisma.address.createMany({
+      data: [
+      { id: 1, country: "Belgium", place: "Aalst", street: "Factory Street", number: "1", postcode: "9300", countryCode: "BE" },
+      { id: 2, country: "Belgium", place: "Brussels", street: "Main Street", number: "2", postcode: "1000", countryCode: "BE"},
+      { id: 3, country: "Belgium", place: "Ghent", street: "River Street", number: "3", postcode: "9000", countryCode: "BE" },
+      ],
+    });
     await prisma.role.createMany({
       data: [
         { id: 1, name: "Manager" },
@@ -195,6 +210,7 @@ describe('Users API', () => {
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty("items");
       expect(res.body.items).toHaveLength(10);
+      
     });
   });
 });
