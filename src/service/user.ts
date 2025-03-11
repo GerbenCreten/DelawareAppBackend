@@ -34,7 +34,7 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
   try {
    
     getLogger().info("role " + user.role);
-    if (user.role = "admin") {
+    if (user.role == "Admin") {
       const itemsPerPage = 10;
       const skip = (pageNr - 1) * itemsPerPage;
 
@@ -49,6 +49,7 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
           status: true,
         },
       });
+      
 
       // Combine firstname and lastname into name and format output
       const itemSummary = items.map(user => ({
@@ -60,8 +61,9 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
 
       return itemSummary;
     }
-    // Add return statement for cases where user does not have the required role
-    return [];
+    else {
+      throw ServiceError.forbidden("Only admins can view users");
+    }
   } 
   catch (error) {
     if (error instanceof ServiceError) {
@@ -79,6 +81,11 @@ export async function createUser(
   if (user.role !== "Admin") {
     throw ServiceError.forbidden("Only admins can create a user");
   }
+
+  if (data.roleid === 3 && !data.gsm) {
+    throw ServiceError.validationFailed("GSM is mandatory for technicians");
+  }
+
   const birthDate = new Date(data.birthDate);
   const hashedPassword = await hashPassword(data.password);
   const userData = await prisma.user.create({
@@ -91,11 +98,74 @@ export async function createUser(
       status: true,
       passwordHash:  hashedPassword,
       addressId: data.addressId,
-      roleId: data.roleid, // Add this line
+      roleId: data.roleid,
     },
   });
   //remove password from response
   const { passwordHash, ...userWithoutPassword } = userData;
   return userWithoutPassword;
+}
+
+export async function updateUser(
+  user: { id: number; role: string },
+  userId: number,
+  data: { firstname?: string; lastname?: string; birthDate?: string; addressId?: number; email?: string; gsm?: string; roleid?: number; status?: boolean }
+) {
+  if (user.role !== "Admin") {
+    throw ServiceError.forbidden("Only admins can update a user");
+  }
+
+  const existingUser = await prisma.user.findUnique({
+    where: { id: userId },
+  });
+  if (!existingUser) {
+    throw ServiceError.notFound("User not found");
+  }
+
+  const updatedUser = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      firstname: data.firstname ?? existingUser.firstname,
+      lastname: data.lastname ?? existingUser.lastname,
+      dateOfBirth: data.birthDate ? new Date(data.birthDate) : existingUser.dateOfBirth,
+      email: data.email ?? existingUser.email,
+      phone: data.gsm ?? existingUser.phone,
+      addressId: data.addressId ?? existingUser.addressId,
+      roleId: data.roleid ?? existingUser.roleId,
+      status: data.status ?? existingUser.status,
+    },
+  });
+
+  return updatedUser;
+}
+
+export async function getUserById(
+  user: { id: number; role: string },
+  userId: number
+) {
+  if (user.role !== "Admin") {
+    throw ServiceError.forbidden("Only admins can view user details");
+  }
+
+  const userDetails = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      firstname: true,
+      lastname: true,
+      dateOfBirth: true,
+      email: true,
+      phone: true,
+      status: true,
+      addressId: true,
+      roleId: true,
+    },
+  });
+
+  if (!userDetails) {
+    throw ServiceError.notFound("User not found");
+  }
+
+  return userDetails;
 }
 

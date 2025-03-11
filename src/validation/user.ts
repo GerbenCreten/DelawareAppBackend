@@ -12,9 +12,24 @@ export const createUserSchema = Joi.object({
   lastname: Joi.string().required(),
   birthDate: Joi.date().required(),
   email: Joi.string().email().required(),
-  gsm: Joi.string().optional(),
-  status: Joi.boolean().default(true),
+  gsm: Joi.when('roleid', {
+    is: 3,
+    then: Joi.string().required(),
+    otherwise: Joi.string().optional(),
+  }),
+  status: Joi.boolean().optional().default(true),
   password: Joi.string().required(),
   addressId: Joi.number().required(),
   roleid: Joi.number().required(),
+});
+
+export const updateUserSchema = Joi.object({
+  firstname: Joi.string().optional(),
+  lastname: Joi.string().optional(),
+  birthDate: Joi.date().optional(),
+  email: Joi.string().email().optional(),
+  gsm: Joi.string().optional(),
+  status: Joi.boolean().optional(),
+  addressId: Joi.number().optional(),
+  roleid: Joi.number().optional(),
 });
