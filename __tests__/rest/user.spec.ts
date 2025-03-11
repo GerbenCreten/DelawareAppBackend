@@ -246,4 +246,52 @@ describe('Users API', () => {
         expect(res.body.items).toHaveLength(2);
     });
   });
+  describe('GET /api/users/pages/:3', () => {
+    it("should return an empty list", async () => {
+      const res = await request(app)
+        .get("/api/users/pages/3")
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveProperty("items");
+      expect(res.body.items).toHaveLength(0);
+    });
+  });
+  describe('GET /api/users/:id unauthorized', () => {
+    it("should return 401", async () => {
+      const res = await request(app)
+        .get("/api/users/1");
+      expect(res.status).toBe(401);
+    });
+  });
+
+  describe('GET /api/users/:id access denied', () => {
+    it("should return 403", async () => {
+      const res = await request(app)
+        .get("/api/users/1")
+        .set("Authorization", `Bearer ${managerToken}`);
+      expect(res.status).toBe(403);
+    });
+  });
+
+  describe('GET /api/users/:id', () => {
+    it("should return user details for a valid user ID", async () => {
+      const res = await request(app)
+        .get("/api/users/1")
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveProperty("id", 1);
+      expect(res.body).toHaveProperty("email", "gerben@gmail.com");
+      expect(res.body).toHaveProperty("firstname", "Gerben");
+      expect(res.body).toHaveProperty("lastname", "Smith");
+      expect(res.body).toHaveProperty("roleId", 4);
+      expect(res.body).toHaveProperty("status", true);
+    });
+
+    it("should return 404 for a non-existent user ID", async () => {
+      const res = await request(app)
+        .get("/api/users/999")
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(res.status).toBe(404);
+    });
+  });
 });
