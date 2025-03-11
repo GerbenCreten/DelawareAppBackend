@@ -12,8 +12,12 @@ export const createUserSchema = Joi.object({
   lastname: Joi.string().required(),
   birthDate: Joi.date().required(),
   email: Joi.string().email().required(),
-  gsm: Joi.string().optional(),
-  status: Joi.boolean().optional().default(true), // Make status optional
+  gsm: Joi.when('roleid', {
+    is: 3,
+    then: Joi.string().required(),
+    otherwise: Joi.string().optional(),
+  }),
+  status: Joi.boolean().optional().default(true),
   password: Joi.string().required(),
   addressId: Joi.number().required(),
   roleid: Joi.number().required(),

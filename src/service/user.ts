@@ -79,9 +79,13 @@ export async function createUser(
      email: string; gsm?: string; roleid: number; password: string }
 ) {
   if (user.role !== "Admin") {
-
     throw ServiceError.forbidden("Only admins can create a user");
   }
+
+  if (data.roleid === 3 && !data.gsm) {
+    throw ServiceError.validationFailed("GSM is mandatory for technicians");
+  }
+
   const birthDate = new Date(data.birthDate);
   const hashedPassword = await hashPassword(data.password);
   const userData = await prisma.user.create({
@@ -94,7 +98,7 @@ export async function createUser(
       status: true,
       passwordHash:  hashedPassword,
       addressId: data.addressId,
-      roleId: data.roleid, // Add this line
+      roleId: data.roleid,
     },
   });
   //remove password from response

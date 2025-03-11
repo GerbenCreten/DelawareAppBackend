@@ -405,6 +405,36 @@ describe('Users API', () => {
         });
       expect(res.status).toBe(400);
     });
+    it("should return 400 for incomplete input", async () => {
+      const res = await request(app)
+        .post("/api/users")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          firstname: "New",
+          lastname: "User",
+          birthDate: "2000-01-01",
+          email: "newuser@example.com",
+          password: "password123",
+          addressId: 1,
+        });
+      expect(res.status).toBe(400);
+    });
+    it("should return 400 for technician without phone number input", async () => {
+      const res = await request(app)
+        .post("/api/users")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          firstname: "New",
+          lastname: "User",
+          birthDate: "2000-01-01",
+          email: "newuser@example.com",
+          password: "password123",
+          addressId: 1,
+          roleid: 3
+        });
+      expect(res.status).toBe(400);
+    });
   });
+  
   
 });
