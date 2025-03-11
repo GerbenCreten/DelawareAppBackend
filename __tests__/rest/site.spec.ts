@@ -42,6 +42,7 @@ describe('Site API', () => {
   afterAll(async () => {
     await prisma.site.deleteMany();
     await prisma.user.deleteMany();
+    await prisma.address.deleteMany();
   });
 
   describe('GET /api/sites', () => {
