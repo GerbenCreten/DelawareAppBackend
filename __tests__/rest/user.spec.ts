@@ -294,4 +294,44 @@ describe('Users API', () => {
       expect(res.status).toBe(404);
     });
   });
+
+  describe('PUT /api/users/:id unauthorized', () => {
+    it("should return 401", async () => {
+      const res = await request(app)
+        .put("/api/users/1")
+        .send({ firstname: "UpdatedName" });
+      expect(res.status).toBe(401);
+    });
+  });
+
+  describe('PUT /api/users/:id access denied', () => {
+    it("should return 403", async () => {
+      const res = await request(app)
+        .put("/api/users/1")
+        .set("Authorization", `Bearer ${managerToken}`)
+        .send({ firstname: "UpdatedName" });
+      expect(res.status).toBe(403);
+    });
+  });
+
+  describe('PUT /api/users/:id', () => {
+    it("should update user details for a valid user ID", async () => {
+      const res = await request(app)
+        .put("/api/users/1")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ firstname: "UpdatedName" });
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveProperty("id", 1);
+      expect(res.body).toHaveProperty("firstname", "UpdatedName");
+    });
+
+    it("should return 404 for a non-existent user ID", async () => {
+      const res = await request(app)
+        .put("/api/users/999")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ firstname: "UpdatedName" });
+      expect(res.status).toBe(404);
+    });
+  });
+  
 });
