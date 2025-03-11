@@ -34,7 +34,7 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
   try {
    
     getLogger().info("role " + user.role);
-    if (user.role = "admin") {
+    if (user.role === "admin") {
       const itemsPerPage = 10;
       const skip = (pageNr - 1) * itemsPerPage;
 
@@ -49,6 +49,7 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
           status: true,
         },
       });
+      
 
       // Combine firstname and lastname into name and format output
       const itemSummary = items.map(user => ({
@@ -60,8 +61,9 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
 
       return itemSummary;
     }
-    // Add return statement for cases where user does not have the required role
-    return [];
+    else {
+      throw ServiceError.forbidden("Only admins can view users");
+    }
   } 
   catch (error) {
     if (error instanceof ServiceError) {
@@ -77,6 +79,7 @@ export async function createUser(
      email: string; gsm?: string; roleid: number; password: string }
 ) {
   if (user.role !== "Admin") {
+
     throw ServiceError.forbidden("Only admins can create a user");
   }
   const birthDate = new Date(data.birthDate);

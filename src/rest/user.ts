@@ -48,6 +48,7 @@ router.get(
           if (err.isForbidden) return res.status(403).json({ message: err.message });
           return res.status(400).json({ message: err.message });
         }
+        
         getLogger().error("Error while making new user: ", err);
         return res.status(500).json({ message: "Internal Server Error" });
       }

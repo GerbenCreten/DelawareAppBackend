@@ -10,7 +10,7 @@ describe('Users API', () => {
   let adminToken: string;
 
   beforeAll(async () => {
-    const passwordhash = await hashPassword("wachtwoord");
+ const passwordhash = await hashPassword("wachtwoord");
     const data = {
       adress: [
         {
@@ -193,15 +193,31 @@ describe('Users API', () => {
     adminToken = loginResponseAdmin.body.token;
     const loginResponseManager = await request(app)
       .post('/api/auth/login')
-      .send({ email: data.users[1].email, password: "wachtwoord" });
+      .send({ email: data.users[2].email, password: "wachtwoord" });
     managerToken = loginResponseManager.body.token;
   });
 
   afterAll(async () => {
     await prisma.user.deleteMany();
     await prisma.role.deleteMany();
+    await prisma.address.deleteMany();
   });
-
+  describe('GET /api/users/pages/:1 unauthorized', () => {
+    it("should return 401", async () => {
+      const res = await request(app)
+        .get("/api/users/pages/1");
+      expect(res.status).toBe(401);
+    });
+  });
+  describe('GET /api/users/pages/:1 access denied', () => {
+    it("should return 403", async () => {
+      
+      const res = await request(app)
+        .get("/api/users/pages/1")
+        .set("Authorization", `Bearer ${managerToken}`);
+      expect(res.status).toBe(403);
+    });
+  });
   describe('GET /api/users/pages/:1', () => {
     it("should return the first 10 users", async () => {
       const res = await request(app)
@@ -210,7 +226,14 @@ describe('Users API', () => {
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty("items");
       expect(res.body.items).toHaveLength(10);
-      
+      expect(res.body.items[0]).toHaveProperty("id", 1);
+      expect(res.body.items[0]).toHaveProperty("name", "Gerben Smith");
+      expect(res.body.items[0]).toHaveProperty("role", "Admin");
+      expect(res.body.items[0]).toHaveProperty("status", true);
+      expect(res.body.items[9]).toHaveProperty("id", 10);
+      expect(res.body.items[9]).toHaveProperty("name", "User10 Lastname10");
+      expect(res.body.items[9]).toHaveProperty("role", "Manager");
+      expect(res.body.items[9]).toHaveProperty("status", true);
     });
   });
 });
