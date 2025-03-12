@@ -296,6 +296,19 @@ export async function updateMachineStatus(
       throw ServiceError.forbidden("You do not have access to this machine");
     }
 
+    if (status.toLowerCase() === "started") {
+      if (machine.status.toLowerCase() !== "stopped" && machine.status.toLowerCase() !== "startable") {
+        throw ServiceError.conflict("Machine cannot be started");
+      }
+    }
+
+    // Een machine kan enkel gestopt worden als de status draaiend is of startbaa
+    if (status.toLowerCase() === "stopped") {
+      if (machine.status.toLowerCase() !== "running" && machine.status.toLowerCase() !== "startable") {
+        throw ServiceError.conflict("Machine cannot be stopped");
+      }}
+
+
     const updated = await prisma.machine.update({
       where: { id: machineId },
       data: {

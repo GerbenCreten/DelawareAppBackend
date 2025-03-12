@@ -27,5 +27,5 @@ export const updateMachineSchema = Joi.object({
 });
 
 export const updateMachineStatusSchema = Joi.object({
-    status: Joi.string().valid("Running", "Stopped").required(),
+    status: Joi.string().valid("Running", "Stopped", "Under Maintenance").required(),
 });
