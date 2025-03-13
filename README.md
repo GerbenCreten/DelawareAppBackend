@@ -6,7 +6,7 @@
 | :-------- | :-------------------------------------- |
 | Xander Lauwens | [xalonious](https://github.com/xalonious) |
 | Hase van Berkel | [HasevanBerkel](https://github.com/HasevanBerkel)|
-| Hendrik-Jan Jeddens | [hendrikjanjeddens](https://github.com/hendrikjanjeddens) |
+| Hendrik-Jan Jeddens 💀 | [hendrikjanjeddens](https://github.com/hendrikjanjeddens) |
 | Gerben Creten | [GerbenCreten](https://github.com/GerbenCreten) |
 
 ## Getting Started
