@@ -1,26 +1,24 @@
 import type { SiteSummary } from "../types/site";
 import ServiceError from "../core/ServiceError";
-import { prisma } from '../data';
-
-
+import { prisma } from "../data";
 
 export async function getSitesForUser(
   user: { id: number; role: string }
 ): Promise<SiteSummary[]> {
   try {
     let sites;
-    //TODO: herschrijven zodat je externe klasse gebruikt voor de verschillende rollen
     if (user.role === "Manager") {
       sites = await prisma.site.findMany({
         include: {
           _count: { select: { machines: true } },
-          coordinatorUser: { 
-            select: { 
-              firstname: true, 
+          coordinatorUser: {
+            select: {
+              firstname: true,
               lastname: true,
               role: { select: { name: true } },
             },
           },
+          address: { select: { place: true } },
         },
       });
     } else if (user.role === "Responsible") {
@@ -28,13 +26,14 @@ export async function getSitesForUser(
         where: { coordinator: user.id },
         include: {
           _count: { select: { machines: true } },
-          coordinatorUser: { 
-            select: { 
-              firstname: true, 
+          coordinatorUser: {
+            select: {
+              firstname: true,
               lastname: true,
               role: { select: { name: true } },
             },
           },
+          address: { select: { place: true } },
         },
       });
     } else if (user.role === "Technician") {
@@ -50,13 +49,14 @@ export async function getSitesForUser(
         },
         include: {
           _count: { select: { machines: true } },
-          coordinatorUser: { 
-            select: { 
-              firstname: true, 
+          coordinatorUser: {
+            select: {
+              firstname: true,
               lastname: true,
               role: { select: { name: true } },
             },
           },
+          address: { select: { place: true } },
         },
       });
     } else {
@@ -66,6 +66,9 @@ export async function getSitesForUser(
     return sites.map((site) => ({
       id: site.id,
       name: site.name,
+      location: site.address.place, // human‑readable location (city)
+      addressId: site.addressId,      // underlying address id
+      coordinator: site.coordinator,  // numeric coordinator id
       responsible: `${site.coordinatorUser.firstname} ${site.coordinatorUser.lastname}`,
       machineCount: site._count.machines,
     }));
@@ -77,13 +80,11 @@ export async function getSitesForUser(
   }
 }
 
-
 export async function getSiteById(
   user: { id: number; role: string },
   siteId: number
 ) {
   let site;
-
   if (user.role === "Manager") {
     site = await prisma.site.findUnique({
       where: { id: siteId },
@@ -112,6 +113,7 @@ export async function getSiteById(
             role: { select: { name: true } },
           },
         },
+        address: { select: { place: true } },
       },
     });
   } else if (user.role === "Responsible") {
@@ -145,6 +147,7 @@ export async function getSiteById(
             role: { select: { name: true } },
           },
         },
+        address: { select: { place: true } },
       },
     });
   } else if (user.role === "Technician") {
@@ -184,6 +187,7 @@ export async function getSiteById(
             role: { select: { name: true } },
           },
         },
+        address: { select: { place: true } },
       },
     });
   } else {
@@ -200,6 +204,9 @@ export async function getSiteById(
   return {
     id: site.id,
     name: site.name,
+    location: site.address.place,
+    addressId: site.addressId,      // include address id
+    coordinator: site.coordinator,  // include coordinator id
     responsible: `${site.coordinatorUser.firstname} ${site.coordinatorUser.lastname}`,
     machines: site.machines.map((m) => ({
       id: m.id,
@@ -211,7 +218,6 @@ export async function getSiteById(
     })),
   };
 }
-
 
 export async function createSite(
   user: { id: number; role: string },
@@ -231,7 +237,6 @@ export async function createSite(
 
   return site;
 }
-
 
 export async function updateSite(
   user: { id: number; role: string },
@@ -260,7 +265,6 @@ export async function updateSite(
 
   return updated;
 }
-
 
 export async function softDeleteSite(
   user: { id: number; role: string },
