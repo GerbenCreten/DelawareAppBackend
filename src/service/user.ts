@@ -157,8 +157,16 @@ export async function getUserById(
       email: true,
       phone: true,
       status: true,
-      addressId: true,
       roleId: true,
+      address: {
+        select: {
+          country: true,
+          place: true,
+          street: true,
+          number: true,
+          postcode: true,
+        },
+      },
     },
   });
 
@@ -166,6 +174,8 @@ export async function getUserById(
     throw ServiceError.notFound("User not found");
   }
 
-  return userDetails;
+  // Flatten address information
+  const { address, ...userWithoutAddressId } = userDetails;
+  return { ...userWithoutAddressId, ...address };
 }
 
