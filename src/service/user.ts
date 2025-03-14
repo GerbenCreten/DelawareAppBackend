@@ -122,7 +122,18 @@ export async function updateUser(
   if (!existingUser) {
     throw ServiceError.notFound("User not found");
   }
-
+  if (data.country || data.place || data.street || data.number || data.postcode) {
+    await prisma.address.update({
+      where: { id: existingUser.addressId },
+      data: {
+        country: data.country ?? existingUser.address.country,
+        place: data.place ?? existingUser.address.place,
+        street: data.street ?? existingUser.address.street,
+        number: data.number ?? existingUser.address.number,
+        postcode: data.postcode ?? existingUser.address.postcode,
+      },
+    });
+  }
   const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: {
@@ -131,20 +142,11 @@ export async function updateUser(
       dateOfBirth: data.birthDate ? new Date(data.birthDate) : existingUser.dateOfBirth,
       email: data.email ?? existingUser.email,
       phone: data.gsm ?? existingUser.phone,
-      addressId: data.addressId ?? existingUser.addressId,
       roleId: data.roleid ?? existingUser.roleId,
       status: data.status ?? existingUser.status,
-      address: {
-        update: {
-          country: data.country ?? existingUser.address.country,
-          place: data.place ?? existingUser.address.place,
-          street: data.street ?? existingUser.address.street,
-          number: data.number ?? existingUser.address.number,
-          postcode: data.postcode ?? existingUser.address.postcode,
-        }
-      }
     },
   });
+
 
   return updatedUser;
 }
