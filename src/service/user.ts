@@ -109,7 +109,7 @@ export async function createUser(
 export async function updateUser(
   user: { id: number; role: string },
   userId: number,
-  data: { firstname?: string; lastname?: string; birthDate?: string; addressId?: number; email?: string; gsm?: string; roleid?: number; status?: boolean, country?: string, place?: string, street?: string, number?: string, postcode?: string }
+  data: { firstname?: string; lastname?: string; birthDate?: string; email?: string; gsm?: string; roleid?: number; status?: boolean, country?: string, place?: string, street?: string, number?: string, postcode?: string }
 ) {
   if (user.role !== "Admin") {
     throw ServiceError.forbidden("Only admins can update a user");
@@ -134,6 +134,7 @@ export async function updateUser(
       },
     });
   }
+  
   const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: {
@@ -145,10 +146,12 @@ export async function updateUser(
       roleId: data.roleid ?? existingUser.roleId,
       status: data.status ?? existingUser.status,
     },
+    include: { address: true },
   });
-
-
-  return updatedUser;
+  
+  // Flatten address information
+  const { address, ...userWithoutAddressId } = updatedUser;
+  return { ...userWithoutAddressId, ...address };
 }
 
 export async function getUserById(

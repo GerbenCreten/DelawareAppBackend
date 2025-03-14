@@ -32,4 +32,9 @@ export const updateUserSchema = Joi.object({
   status: Joi.boolean().optional(),
   addressId: Joi.number().optional(),
   roleid: Joi.number().optional(),
+  country: Joi.string().optional(),
+  place: Joi.string().optional(),
+  street: Joi.string().optional(),
+  number: Joi.string().optional(),
+  postcode: Joi.string().optional(),
 });
