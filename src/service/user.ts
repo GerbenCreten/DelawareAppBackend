@@ -109,7 +109,7 @@ export async function createUser(
 export async function updateUser(
   user: { id: number; role: string },
   userId: number,
-  data: { firstname?: string; lastname?: string; birthDate?: string; addressId?: number; email?: string; gsm?: string; roleid?: number; status?: boolean }
+  data: { firstname?: string; lastname?: string; birthDate?: string; addressId?: number; email?: string; gsm?: string; roleid?: number; status?: boolean, country?: string, place?: string, street?: string, number?: string, postcode?: string }
 ) {
   if (user.role !== "Admin") {
     throw ServiceError.forbidden("Only admins can update a user");
@@ -117,6 +117,7 @@ export async function updateUser(
 
   const existingUser = await prisma.user.findUnique({
     where: { id: userId },
+    include: { address: true },
   });
   if (!existingUser) {
     throw ServiceError.notFound("User not found");
@@ -133,6 +134,15 @@ export async function updateUser(
       addressId: data.addressId ?? existingUser.addressId,
       roleId: data.roleid ?? existingUser.roleId,
       status: data.status ?? existingUser.status,
+      address: {
+        update: {
+          country: data.country ?? existingUser.address.country,
+          place: data.place ?? existingUser.address.place,
+          street: data.street ?? existingUser.address.street,
+          number: data.number ?? existingUser.address.number,
+          postcode: data.postcode ?? existingUser.address.postcode,
+        }
+      }
     },
   });
 
