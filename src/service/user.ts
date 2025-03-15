@@ -76,7 +76,7 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
 export async function createUser(
   user: { id: number; role: string },
   data: { firstname: string; lastname: string; birthDate: string; addressId: number;
-     email: string; gsm?: string; roleid: number; password: string }
+     email: string; gsm?: string; roleid: number; password: string, country: string, place: string, street: string, number: string, postcode: string }
 ) {
   if (user.role !== "Admin") {
     throw ServiceError.forbidden("Only admins can create a user");
@@ -88,6 +88,16 @@ export async function createUser(
 
   const birthDate = new Date(data.birthDate);
   const hashedPassword = await hashPassword(data.password);
+  const adressData = await prisma.address.create({
+    data: {
+      country: data.country,
+      place: data.place,
+      street: data.street,
+      number: data.number,
+      postcode: data.postcode,
+      countryCode: data.country,
+    },
+  });
   const userData = await prisma.user.create({
     data: {
       firstname: data.firstname,
@@ -97,7 +107,7 @@ export async function createUser(
       phone: data.gsm,
       status: true,
       passwordHash:  hashedPassword,
-      addressId: data.addressId,
+      addressId: adressData.id,
       roleId: data.roleid,
     },
   });
