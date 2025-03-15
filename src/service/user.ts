@@ -85,7 +85,13 @@ export async function createUser(
   if (data.roleid === 3 && !data.gsm) {
     throw ServiceError.validationFailed("GSM is mandatory for technicians");
   }
+  const existingUser = await prisma.user.findUnique({
+    where: { email: data.email },
+  });
 
+  if (existingUser) {
+    throw ServiceError.validationFailed("Email is already in use");
+  }
   const birthDate = new Date(data.birthDate);
   const hashedPassword = await hashPassword(data.password);
   const adressData = await prisma.address.create({
