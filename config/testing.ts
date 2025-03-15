@@ -1,7 +1,7 @@
 export default {
   log: {
     level: 'info',
-    disabled: false,
+    disabled: true,
   },
   cors: {
     origins: ['http://localhost'],
