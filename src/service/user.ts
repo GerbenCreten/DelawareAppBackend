@@ -75,7 +75,7 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
 export async function createUser(
   user: { id: number; role: string },
   data: { firstname: string; lastname: string; birthDate: string; addressId: number;
-     email: string; gsm?: string; roleid: number; password: string }
+     email: string; gsm?: string; roleid: number; password: string, country: string, place: string, street: string, number: string, postcode: string }
 ) {
   if (user.role !== "Admin") {
     throw ServiceError.forbidden("Only admins can create a user");
@@ -84,9 +84,25 @@ export async function createUser(
   if (data.roleid === 3 && !data.gsm) {
     throw ServiceError.validationFailed("GSM is mandatory for technicians");
   }
+  const existingUser = await prisma.user.findUnique({
+    where: { email: data.email },
+  });
 
+  if (existingUser) {
+    throw ServiceError.validationFailed("Email is already in use");
+  }
   const birthDate = new Date(data.birthDate);
   const hashedPassword = await hashPassword(data.password);
+  const adressData = await prisma.address.create({
+    data: {
+      country: data.country,
+      place: data.place,
+      street: data.street,
+      number: data.number,
+      postcode: data.postcode,
+      countryCode: data.country,
+    },
+  });
   const userData = await prisma.user.create({
     data: {
       firstname: data.firstname,
@@ -96,7 +112,7 @@ export async function createUser(
       phone: data.gsm,
       status: true,
       passwordHash:  hashedPassword,
-      addressId: data.addressId,
+      addressId: adressData.id,
       roleId: data.roleid,
     },
   });
@@ -108,7 +124,7 @@ export async function createUser(
 export async function updateUser(
   user: { id: number; role: string },
   userId: number,
-  data: { firstname?: string; lastname?: string; birthDate?: string; addressId?: number; email?: string; gsm?: string; roleid?: number; status?: boolean }
+  data: { firstname?: string; lastname?: string; birthDate?: string; email?: string; gsm?: string; roleid?: number; status?: boolean, country?: string, place?: string, street?: string, number?: string, postcode?: string }
 ) {
   if (user.role !== "Admin") {
     throw ServiceError.forbidden("Only admins can update a user");
@@ -116,11 +132,24 @@ export async function updateUser(
 
   const existingUser = await prisma.user.findUnique({
     where: { id: userId },
+    include: { address: true },
   });
   if (!existingUser) {
     throw ServiceError.notFound("User not found");
   }
-
+  if (data.country || data.place || data.street || data.number || data.postcode) {
+    await prisma.address.update({
+      where: { id: existingUser.addressId },
+      data: {
+        country: data.country ?? existingUser.address.country,
+        place: data.place ?? existingUser.address.place,
+        street: data.street ?? existingUser.address.street,
+        number: data.number ?? existingUser.address.number,
+        postcode: data.postcode ?? existingUser.address.postcode,
+      },
+    });
+  }
+  
   const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: {
@@ -129,13 +158,15 @@ export async function updateUser(
       dateOfBirth: data.birthDate ? new Date(data.birthDate) : existingUser.dateOfBirth,
       email: data.email ?? existingUser.email,
       phone: data.gsm ?? existingUser.phone,
-      addressId: data.addressId ?? existingUser.addressId,
       roleId: data.roleid ?? existingUser.roleId,
       status: data.status ?? existingUser.status,
     },
+    include: { address: true },
   });
-
-  return updatedUser;
+  
+  // Flatten address information
+  const { address, ...userWithoutAddressId } = updatedUser;
+  return { ...userWithoutAddressId, ...address };
 }
 
 export async function getUserById(
@@ -156,8 +187,16 @@ export async function getUserById(
       email: true,
       phone: true,
       status: true,
-      addressId: true,
       roleId: true,
+      address: {
+        select: {
+          country: true,
+          place: true,
+          street: true,
+          number: true,
+          postcode: true,
+        },
+      },
     },
   });
 
@@ -165,6 +204,8 @@ export async function getUserById(
     throw ServiceError.notFound("User not found");
   }
 
-  return userDetails;
+  // Flatten address information
+  const { address, ...userWithoutAddressId } = userDetails;
+  return { ...userWithoutAddressId, ...address };
 }
 

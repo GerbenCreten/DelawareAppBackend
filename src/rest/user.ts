@@ -57,7 +57,7 @@ router.get(
 // Get user details by ID
 router.get(
   "/:id",
-  validateRequest({ params: idSchema }),
+  validateRequest({ params: idSchema, }),
   asyncHandler(async (req: Request, res: Response) => {
     const user = (req as any).user;
     const userId = Number(req.params.id);

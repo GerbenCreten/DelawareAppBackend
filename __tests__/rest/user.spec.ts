@@ -10,7 +10,7 @@ describe('Users API', () => {
   let adminToken: string;
 
   beforeAll(async () => {
- const passwordhash = await hashPassword("wachtwoord");
+    const passwordhash = await hashPassword("wachtwoord");
     const data = {
       adress: [
         {
@@ -171,9 +171,9 @@ describe('Users API', () => {
     app = await setupTestServer();
     await prisma.address.createMany({
       data: [
-      { id: 1, country: "Belgium", place: "Aalst", street: "Factory Street", number: "1", postcode: "9300", countryCode: "BE" },
-      { id: 2, country: "Belgium", place: "Brussels", street: "Main Street", number: "2", postcode: "1000", countryCode: "BE"},
-      { id: 3, country: "Belgium", place: "Ghent", street: "River Street", number: "3", postcode: "9000", countryCode: "BE" },
+        { id: 1, country: "Belgium", place: "Aalst", street: "Factory Street", number: "1", postcode: "9300", countryCode: "BE" },
+        { id: 2, country: "Belgium", place: "Brussels", street: "Main Street", number: "2", postcode: "1000", countryCode: "BE" },
+        { id: 3, country: "Belgium", place: "Ghent", street: "River Street", number: "3", postcode: "9000", countryCode: "BE" },
       ],
     });
     await prisma.role.createMany({
@@ -211,7 +211,7 @@ describe('Users API', () => {
   });
   describe('GET /api/users/pages/:1 access denied', () => {
     it("should return 403", async () => {
-      
+
       const res = await request(app)
         .get("/api/users/pages/1")
         .set("Authorization", `Bearer ${managerToken}`);
@@ -241,9 +241,9 @@ describe('Users API', () => {
       const res = await request(app)
         .get("/api/users/pages/2")
         .set("Authorization", `Bearer ${adminToken}`);
-        expect(res.status).toBe(200);
-        expect(res.body).toHaveProperty("items");
-        expect(res.body.items).toHaveLength(2);
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveProperty("items");
+      expect(res.body.items).toHaveLength(2);
     });
   });
   describe('GET /api/users/pages/:3', () => {
@@ -362,7 +362,11 @@ describe('Users API', () => {
           birthDate: "2000-01-01",
           email: "newuser@example.com",
           password: "password123",
-          addressId: 1,
+          country: "Belgium",
+          place: "Brussels",
+          street: "Main Street",
+          number: "10",
+          postcode: "1000",
           roleid: 1
         });
       expect(res.status).toBe(403);
@@ -380,8 +384,11 @@ describe('Users API', () => {
           birthDate: "2000-01-01",
           email: "newuser@example.com",
           password: "password123",
-          addressId: 1,
-          roleid: 1
+          country: "Belgium",
+          place: "Brussels",
+          street: "Main Street",
+          number: "10",
+          postcode: "1000", roleid: 1
         });
       expect(res.status).toBe(201);
       expect(res.body).toHaveProperty("id");
@@ -435,6 +442,6 @@ describe('Users API', () => {
       expect(res.status).toBe(400);
     });
   });
-  
-  
+
+
 });

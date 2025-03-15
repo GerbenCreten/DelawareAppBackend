@@ -19,7 +19,11 @@ export const createUserSchema = Joi.object({
   }),
   status: Joi.boolean().optional().default(true),
   password: Joi.string().required(),
-  addressId: Joi.number().required(),
+  country: Joi.string().required(),
+  place: Joi.string().required(),
+  street: Joi.string().required(),
+  number: Joi.string().required(),
+  postcode: Joi.string().required(),
   roleid: Joi.number().required(),
 });
 
@@ -32,4 +36,9 @@ export const updateUserSchema = Joi.object({
   status: Joi.boolean().optional(),
   addressId: Joi.number().optional(),
   roleid: Joi.number().optional(),
+  country: Joi.string().optional(),
+  place: Joi.string().optional(),
+  street: Joi.string().optional(),
+  number: Joi.string().optional(),
+  postcode: Joi.string().optional(),
 });
