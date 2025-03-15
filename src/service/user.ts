@@ -1,12 +1,8 @@
-import { prisma } from '../data';
-import { hashPassword, verifyPassword } from '../core/password';
-import { generateJWT } from '../core/jwt';
-import ServiceError from '../core/ServiceError';
-import type { UserSummary } from '../types/user';
-import { getLogger } from '../core/logging';
-import { get } from 'http';
-import c from 'config';
-import { syslog } from 'winston/lib/winston/config';
+import { prisma } from "../data";
+import { hashPassword, verifyPassword } from "../core/password";
+import { generateJWT } from "../core/jwt";
+import ServiceError from "../core/ServiceError";
+import type { UserSummary } from "../types/user";
 
 export const login = async (
   email: string,
@@ -14,26 +10,25 @@ export const login = async (
 ): Promise<{ token: string }> => {
   const staffMember = await prisma.user.findUnique({
     where: { email },
-    include: { role: true }, 
+    include: { role: true },
   });
 
   if (!staffMember) {
-    throw ServiceError.unauthorized('Invalid email or password');
+    throw ServiceError.unauthorized("Invalid email or password");
   }
 
   const isValid = await verifyPassword(password, staffMember.passwordHash);
   if (!isValid) {
-    throw ServiceError.unauthorized('Invalid email or password');
+    throw ServiceError.unauthorized("Invalid email or password");
   }
 
   const token = await generateJWT(staffMember);
   return { token };
 };
 
-export const getUsersWithRoles = async (user: { id: number, role: String }, pageNr: number): Promise<UserSummary[]> => {
+export const getUsersWithRoles = async (user: { id: number; role: string }, pageNr: number): Promise<UserSummary[]> => {
   try {
-   
-    if (user.role == "Admin") {
+    if (user.role === "Admin") {
       const itemsPerPage = 10;
       const skip = (pageNr - 1) * itemsPerPage;
 
@@ -48,27 +43,23 @@ export const getUsersWithRoles = async (user: { id: number, role: String }, page
           status: true,
         },
       });
-      
 
-      // Combine firstname and lastname into name and format output
-      const itemSummary = items.map(user => ({
-        id: user.id,
-        name: `${user.firstname} ${user.lastname}`,
-        role : user.role.name,
-        status: user.status,
+      const itemSummary = items.map(u => ({
+        id: u.id,
+        name: `${u.firstname} ${u.lastname}`,
+        role: u.role.name,
+        status: u.status,
       }));
 
       return itemSummary;
-    }
-    else {
+    } else {
       throw ServiceError.forbidden("Only admins can view users");
     }
-  } 
-  catch (error) {
+  } catch (error) {
     if (error instanceof ServiceError) {
       throw error;
     }
-    throw ServiceError.internalServerError("Error fetching sites");
+    throw ServiceError.internalServerError("Error fetching users");
   }
 };
 
@@ -95,12 +86,11 @@ export async function createUser(
       email: data.email,
       phone: data.gsm,
       status: true,
-      passwordHash:  hashedPassword,
+      passwordHash: hashedPassword,
       addressId: data.addressId,
       roleId: data.roleid,
     },
   });
-  //remove password from response
   const { passwordHash, ...userWithoutPassword } = userData;
   return userWithoutPassword;
 }
@@ -168,3 +158,24 @@ export async function getUserById(
   return userDetails;
 }
 
+export async function getResponsibleUsers(user: { id: number; role: string }) {
+  if (user.role !== "Manager") {
+    throw ServiceError.forbidden("Only managers can access this endpoint");
+  }
+  try {
+    const responsibleUsers = await prisma.user.findMany({
+      where: {
+        role: { name: "Responsible" },
+      },
+      select: {
+        id: true,
+        firstname: true,
+        lastname: true,
+        email: true,
+      },
+    });
+    return responsibleUsers;
+  } catch (error) {
+    throw ServiceError.internalServerError("Error fetching responsible users");
+  }
+}

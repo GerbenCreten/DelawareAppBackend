@@ -30,6 +30,25 @@ router.get(
 
 
 router.get(
+  "/locations",
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const locations = await siteService.getLocations();
+      return res.json({ items: locations });
+    } catch (err: any) {
+      if (err instanceof ServiceError) {
+        return res.status(400).json({ message: err.message });
+      }
+      getLogger().error("Error fetching locations: ", err);
+      return res.status(500).json({ message: "Internal Server Error" });
+    }
+  })
+);
+
+
+
+
+router.get(
   "/:id",
   validateRequest({ params: idSchema }),
   asyncHandler(async (req: Request, res: Response) => {

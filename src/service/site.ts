@@ -9,6 +9,7 @@ export async function getSitesForUser(
     let sites;
     if (user.role === "Manager") {
       sites = await prisma.site.findMany({
+        where: { isDeleted: false },
         include: {
           _count: { select: { machines: true } },
           coordinatorUser: {
@@ -23,7 +24,10 @@ export async function getSitesForUser(
       });
     } else if (user.role === "Responsible") {
       sites = await prisma.site.findMany({
-        where: { coordinator: user.id },
+        where: {
+          coordinator: user.id,
+          isDeleted: false,
+        },
         include: {
           _count: { select: { machines: true } },
           coordinatorUser: {
@@ -39,6 +43,7 @@ export async function getSitesForUser(
     } else if (user.role === "Technician") {
       sites = await prisma.site.findMany({
         where: {
+          isDeleted: false,
           machines: {
             some: {
               services: {
@@ -66,9 +71,9 @@ export async function getSitesForUser(
     return sites.map((site) => ({
       id: site.id,
       name: site.name,
-      location: site.address.place, // human‑readable location (city)
-      addressId: site.addressId,      // underlying address id
-      coordinator: site.coordinator,  // numeric coordinator id
+      location: site.address.place, 
+      addressId: site.addressId,      
+      coordinator: site.coordinator,  
       responsible: `${site.coordinatorUser.firstname} ${site.coordinatorUser.lastname}`,
       machineCount: site._count.machines,
     }));
@@ -79,6 +84,7 @@ export async function getSitesForUser(
     throw ServiceError.internalServerError("Error fetching sites");
   }
 }
+
 
 export async function getSiteById(
   user: { id: number; role: string },
@@ -205,8 +211,8 @@ export async function getSiteById(
     id: site.id,
     name: site.name,
     location: site.address.place,
-    addressId: site.addressId,      // include address id
-    coordinator: site.coordinator,  // include coordinator id
+    addressId: site.addressId,      
+    coordinator: site.coordinator,  
     responsible: `${site.coordinatorUser.firstname} ${site.coordinatorUser.lastname}`,
     machines: site.machines.map((m) => ({
       id: m.id,
@@ -241,7 +247,7 @@ export async function createSite(
 export async function updateSite(
   user: { id: number; role: string },
   siteId: number,
-  data: { name?: string; addressId?: number; coordinator?: number }
+  data: { name?: string; addressId?: number; coordinator?: number | string }
 ) {
   if (user.role !== "Manager") {
     throw ServiceError.forbidden("Only managers can update a site");
@@ -254,16 +260,47 @@ export async function updateSite(
     throw ServiceError.notFound("Site not found");
   }
 
-  const updated = await prisma.site.update({
+  const updatedSite = await prisma.site.update({
     where: { id: siteId },
     data: {
       name: data.name ?? existing.name,
       addressId: data.addressId ?? existing.addressId,
-      coordinator: data.coordinator ?? existing.coordinator,
+      coordinator: data.coordinator !== undefined
+        ? Number(data.coordinator)
+        : existing.coordinator,
+    },
+    include: {
+      address: {
+        select: { place: true },  
+      },
+      machines: {
+        select: { id: true },     
+      },
+      coordinatorUser: {
+        select: { firstname: true, lastname: true },
+      },
     },
   });
 
-  return updated;
+  const location = updatedSite.address?.place ?? "";
+  const machineCount = updatedSite.machines.length;
+  let responsible = "";
+  if (updatedSite.coordinatorUser) {
+    responsible =
+      updatedSite.coordinatorUser.firstname +
+      " " +
+      updatedSite.coordinatorUser.lastname;
+  }
+
+  return {
+    id: updatedSite.id,
+    name: updatedSite.name,
+    addressId: updatedSite.addressId,
+    coordinator: updatedSite.coordinator,
+    location,
+    machineCount,
+    responsible,
+  };
 }
 
 export async function softDeleteSite(
@@ -289,4 +326,18 @@ export async function softDeleteSite(
   });
 
   return deleted;
+}
+
+export async function getLocations() {
+  try {
+    const locations = await prisma.address.findMany({
+      select: {
+        id: true,
+        place: true,
+      },
+    });
+    return locations;
+  } catch (error) {
+    throw ServiceError.internalServerError("Error fetching locations");
+  }
 }
