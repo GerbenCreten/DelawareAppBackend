@@ -220,3 +220,12 @@ export async function getResponsibleUsers(user: { id: number; role: string }) {
     throw ServiceError.internalServerError("Error fetching responsible users");
   }
 }
+
+export async function getTotalUserCount(user: { id: number; role: string }): Promise<number> {
+  if (user.role !== "Admin") {
+    throw ServiceError.forbidden("Only admins can view user count");
+  }
+
+  const totalUsers = await prisma.user.count();
+  return Math.ceil(totalUsers / 10); // Divide by items per page (10) and round up
+}

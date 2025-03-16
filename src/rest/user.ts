@@ -16,7 +16,11 @@ router.get(
     try {
       const user = (req as any).user;
       const users = await userService.getUsersWithRoles(user, Number(req.params.id));
-      return res.json({ items: users });
+      const totalPages = await userService.getTotalUserCount(user);
+      return res.json({ 
+        items: users,
+        totalPages: totalPages
+      });
     } catch (err: any) {
       if (err instanceof ServiceError) {
         if (err.isForbidden) return res.status(403).json({ message: err.message });
