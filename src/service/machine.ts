@@ -124,6 +124,7 @@ export async function getMachineByIdForUser(
             email: true,
           },
         },
+        services: true,
       },
     });
 
