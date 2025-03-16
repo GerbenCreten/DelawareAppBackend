@@ -42,3 +42,16 @@ export const updateUserSchema = Joi.object({
   number: Joi.string().optional(),
   postcode: Joi.string().optional(),
 });
+
+export const searchUsersSchema = Joi.object({
+	searchTerm: Joi.string().optional().allow(""),
+	selectedRoles: Joi.array().items(
+		Joi.object({
+			id: Joi.number().required(),
+			name: Joi.string().required(),
+		})
+	).optional(),
+	statusFilter: Joi.string().valid("active", "inactive").optional(),
+	page: Joi.number().integer().min(1).default(1).optional(),
+	pageSize: Joi.number().integer().min(1).default(10).optional(),
+});

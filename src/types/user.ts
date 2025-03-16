@@ -25,3 +25,11 @@ export interface UserSummary{
 export interface createUserSchema {
   
 }
+
+export interface SearchUsersCriteria {
+	searchTerm?: string;
+	selectedRoles?: { id: number; name: string }[];
+	statusFilter?: "active" | "inactive";
+	page?: number;
+	pageSize?: number;
+}
