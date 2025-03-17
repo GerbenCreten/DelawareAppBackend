@@ -5,7 +5,7 @@ import * as userService from "../service/user";
 import { idSchema } from "../validation/site";
 import { validateRequest } from "../core/validation";
 import { getLogger } from "../core/logging";
-import { createUserSchema, updateUserSchema } from "../validation/user";
+import { createUserSchema, updateUserSchema, searchUsersSchema } from "../validation/user";
 
 const router = Router();
 
@@ -52,7 +52,24 @@ router.post(
   })
 );
 
-
+router.post(
+  "/search",
+  validateRequest({ body: searchUsersSchema }),
+  asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    try {
+      const result = await userService.searchUsers(user, req.body);
+      return res.json(result);
+    } catch (err: any) {
+      if (err instanceof ServiceError) {
+        if (err.isForbidden) return res.status(403).json({ message: err.message });
+        return res.status(400).json({ message: err.message });
+      }
+      getLogger().error("Error while searching users: ", err);
+      return res.status(500).json({ message: "Internal Server Error" });
+    }
+  })
+);
 
 router.get(
   "/responsible",
@@ -70,9 +87,6 @@ router.get(
     }
   })
 );
-
-
-
 
 router.get(
   "/:id",
@@ -115,7 +129,5 @@ router.put(
     }
   })
 );
-
-
 
 export default router;

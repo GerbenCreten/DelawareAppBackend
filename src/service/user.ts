@@ -229,3 +229,63 @@ export async function getTotalUserCount(user: { id: number; role: string }): Pro
   const totalUsers = await prisma.user.count();
   return Math.ceil(totalUsers / 10); // Divide by items per page (10) and round up
 }
+
+export async function searchUsers(
+	user: { id: number; role: string },
+	criteria: {
+		searchTerm?: string;
+		selectedRoles?: { id: number; name: string }[];
+		statusFilter?: string;
+		page?: number;
+		pageSize?: number;
+	}
+) {
+	if (user.role !== "Admin") {
+		throw ServiceError.forbidden("Only admins can search users");
+	}
+	const { searchTerm = "", selectedRoles = [], statusFilter, page = 1, pageSize = 10 } = criteria;
+	const roleIds = selectedRoles.map(r => r.id);
+	let status: boolean | undefined;
+	if (statusFilter === "active") status = true;
+	else if (statusFilter === "inactive") status = false;
+
+	let whereClause: any = {};
+	if (searchTerm) {
+		whereClause.OR = [
+			{ firstname: { contains: searchTerm } },
+			{ lastname: { contains: searchTerm } },
+			{ email: { contains: searchTerm } }
+		];
+	}
+	if (roleIds.length) {
+		whereClause.roleId = { in: roleIds };
+	}
+	if (typeof status === "boolean") {
+		whereClause.status = status;
+	}
+	const skip = (page - 1) * pageSize;
+	const [items, totalCount] = await Promise.all([
+		prisma.user.findMany({
+			skip,
+			take: pageSize,
+			where: whereClause,
+			select: {
+				id: true,
+				firstname: true,
+				lastname: true,
+				role: true,
+				status: true,
+			}
+		}),
+		prisma.user.count({ where: whereClause })
+	]);
+
+	const totalPages = Math.ceil(totalCount / pageSize);
+	const list = items.map(u => ({
+		id: u.id,
+		name: `${u.firstname} ${u.lastname}`,
+		role: u.role.name,
+		status: u.status,
+	}));
+	return { items: list, totalPages };
+}
