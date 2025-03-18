@@ -1,18 +1,19 @@
-import { prisma } from '../data';
+import { prisma } from "../data";
 import ServiceError from "../core/ServiceError";
 
-
-
+// Utility to compute uptime
 function computeUptime(startedAt: Date | null, status: string): string {
   if (status.toLowerCase() === "stopped") return "00:00:00";
   if (!startedAt) return "00:00:00";
-  
+
   const now = new Date();
   const diffMs = now.getTime() - startedAt.getTime();
   const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
   const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-  return `${days.toString().padStart(2, "0")}:${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
+  return `${days.toString().padStart(2, "0")}:${hours
+    .toString()
+    .padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
 }
 
 export async function getMachinesForUser(
@@ -28,6 +29,7 @@ export async function getMachinesForUser(
     let whereClause: any = { siteId, isDeleted: false };
 
     if (user.role === "Manager") {
+      // Managers can see all machines for the site
     } else if (user.role === "Responsible") {
       whereClause.site = { coordinator: user.id };
     } else if (user.role === "Technician") {
@@ -39,17 +41,14 @@ export async function getMachinesForUser(
     const machines = await prisma.machine.findMany({
       where: whereClause,
       include: {
-        site: { select: { name: true } },
-        location: true,
-        technician: {
+        site: {
           select: {
-            id: true,
-            firstname: true,
-            lastname: true,
-            email: true,
+            name: true,
+            address: { select: { place: true } },
           },
         },
-        startedBy: {
+        location: true,
+        technician: {
           select: {
             id: true,
             firstname: true,
@@ -63,34 +62,26 @@ export async function getMachinesForUser(
     return machines.map((m) => ({
       id: m.id,
       code: m.code,
-      status: m.status,
-      productionStatus: m.productionStatus,
-      productionInfo: m.productionInfo,
-      siteName: m.site.name,
       location: m.location
         ? {
             building: m.location.building,
             floor: m.location.floor,
             room: m.location.room,
             spot: m.location.spot,
+            place: m.site.address.place,
           }
         : null,
-      technician: {
-        id: m.technician.id,
-        firstname: m.technician.firstname,
-        lastname: m.technician.lastname,
-        email: m.technician.email,
-      },
-      startedAt: m.startedAt,
-      uptime: computeUptime(m.startedAt, m.status),
-      startedBy: m.startedBy
+      status: m.status,
+      technician: m.technician
         ? {
-            id: m.startedBy.id,
-            firstname: m.startedBy.firstname,
-            lastname: m.startedBy.lastname,
-            email: m.startedBy.email,
+            id: m.technician.id,
+            firstname: m.technician.firstname,
+            lastname: m.technician.lastname,
+            email: m.technician.email,
           }
         : null,
+      uptime: computeUptime(m.startedAt, m.status),
+      productionStatus: m.productionStatus,
     }));
   } catch (error) {
     if (error instanceof ServiceError) throw error;
@@ -133,6 +124,7 @@ export async function getMachineByIdForUser(
     }
 
     if (user.role === "Manager") {
+      // Managers can see the machine details
     } else if (user.role === "Responsible") {
       if (machine.site.coordinator !== user.id) {
         throw ServiceError.forbidden("You do not have access to this machine");
@@ -297,20 +289,27 @@ export async function updateMachineStatus(
       throw ServiceError.forbidden("You do not have access to this machine");
     }
 
+    // Validate transitions (example logic)
     if (status.toLowerCase() === "started") {
-      if (machine.status.toLowerCase() !== "stopped" && machine.status.toLowerCase() !== "startable") {
+      if (
+        machine.status.toLowerCase() !== "stopped" &&
+        machine.status.toLowerCase() !== "startable"
+      ) {
         throw ServiceError.conflict("Machine cannot be started");
       }
     }
 
-    // Een machine kan enkel gestopt worden als de status draaiend is of startbaa
     if (status.toLowerCase() === "stopped") {
-      if (machine.status.toLowerCase() !== "running" && machine.status.toLowerCase() !== "startable") {
+      if (
+        machine.status.toLowerCase() !== "running" &&
+        machine.status.toLowerCase() !== "startable"
+      ) {
         throw ServiceError.conflict("Machine cannot be stopped");
-      }}
+      }
+    }
 
-
-    const updated = await prisma.machine.update({
+    // Update the machine
+    await prisma.machine.update({
       where: { id: machineId },
       data: {
         status,
@@ -319,7 +318,56 @@ export async function updateMachineStatus(
       },
     });
 
-    return updated;
+    // Re-fetch the fully populated machine to return
+    const updatedMachine = await prisma.machine.findUnique({
+      where: { id: machineId },
+      include: {
+        site: {
+          select: {
+            name: true,
+            address: { select: { place: true } },
+          },
+        },
+        location: true,
+        technician: {
+          select: {
+            id: true,
+            firstname: true,
+            lastname: true,
+            email: true,
+          },
+        },
+      },
+    });
+    if (!updatedMachine) {
+      throw ServiceError.notFound("Machine not found after update");
+    }
+
+    // Return the full machine object, including computed uptime
+    return {
+      id: updatedMachine.id,
+      code: updatedMachine.code,
+      location: updatedMachine.location
+        ? {
+            building: updatedMachine.location.building,
+            floor: updatedMachine.location.floor,
+            room: updatedMachine.location.room,
+            spot: updatedMachine.location.spot,
+            place: updatedMachine.site.address.place,
+          }
+        : null,
+      status: updatedMachine.status,
+      technician: updatedMachine.technician
+        ? {
+            id: updatedMachine.technician.id,
+            firstname: updatedMachine.technician.firstname,
+            lastname: updatedMachine.technician.lastname,
+            email: updatedMachine.technician.email,
+          }
+        : null,
+      uptime: computeUptime(updatedMachine.startedAt, updatedMachine.status),
+      productionStatus: updatedMachine.productionStatus,
+    };
   } catch (error) {
     if (error instanceof ServiceError) throw error;
     throw ServiceError.internalServerError("Error updating machine status");

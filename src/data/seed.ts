@@ -95,7 +95,7 @@ async function main() {
     },
   });
 
-  // Additional user from main branch: Admin user
+  // Additional Admin user
   await prisma.user.create({
     data: {
       id: 4,
@@ -122,12 +122,28 @@ async function main() {
         lastname: `Lastname${i}`,
         dateOfBirth: new Date(`199${i % 10}-01-01`),
         phone: `+324701234${i}`,
-        status: Math.random() < 0.5, // Randomize status
-        addressId: (i % 3) + 1, // Cycle through addresses 1, 2, 3
-        roleId: (i % 4) + 1, // Cycle through roles 1, 2, 3, 4
+        status: Math.random() < 0.5,
+        addressId: (i % 3) + 1,
+        roleId: (i % 4) + 1,
       },
     });
   }
+
+  // Add Xander Lauwens (Responsible)
+  await prisma.user.create({
+    data: {
+      id: 25,
+      email: "xander@gmail.com",
+      passwordHash: password_hash,
+      firstname: "Xander",
+      lastname: "Lauwens",
+      dateOfBirth: new Date("1992-07-20"),
+      phone: "+32471345678",
+      status: true,
+      addressId: 2,
+      roleId: 2, // Responsible
+    },
+  });
 
   // Create sites with different coordinators
   await prisma.site.createMany({
@@ -150,19 +166,26 @@ async function main() {
         addressId: 3,
         coordinator: 2, // Alice
       },
+      {
+        id: 4,
+        name: "Xander's Hub",
+        addressId: 2,
+        coordinator: 25, // Xander
+      },
     ],
   });
 
-  // Create locations
+  // Create locations (adding a location for site 4)
   await prisma.location.createMany({
     data: [
       { id: 1, building: "A", floor: "1", room: "101", spot: "A1", siteId: 1 },
       { id: 2, building: "B", floor: "2", room: "202", spot: "B2", siteId: 2 },
       { id: 3, building: "C", floor: "3", room: "303", spot: "C3", siteId: 3 },
+      { id: 4, building: "D", floor: "4", room: "404", spot: "D4", siteId: 4 },
     ],
   });
 
-  // Create machines
+  // Create machines (expand mock data to 10 machines)
   await prisma.machine.createMany({
     data: [
       {
@@ -207,10 +230,108 @@ async function main() {
         startedAt: new Date(),
         startedById: 3,
       },
+      {
+        id: 4,
+        code: "MACH-004",
+        status: "Running",
+        productionStatus: "Healthy",
+        productionInfo: "Cutting Materials",
+        technicianId: 3,
+        siteId: 4, // Xander's Hub
+        locationId: 4,
+        lastService: null,
+        nextService: null,
+        startedAt: new Date(),
+        startedById: 3,
+      },
+      {
+        id: 5,
+        code: "MACH-005",
+        status: "Stopped",
+        productionStatus: "Needs maintenance",
+        productionInfo: "Welding Frames",
+        technicianId: 3,
+        siteId: 4, // Xander's Hub
+        locationId: 4,
+        lastService: null,
+        nextService: null,
+        startedAt: new Date(),
+        startedById: 3,
+      },
+      {
+        id: 6,
+        code: "MACH-006",
+        status: "Running",
+        productionStatus: "Healthy",
+        productionInfo: "Painting",
+        technicianId: 3,
+        siteId: 2,
+        locationId: 2,
+        lastService: null,
+        nextService: null,
+        startedAt: new Date(),
+        startedById: 3,
+      },
+      {
+        id: 7,
+        code: "MACH-007",
+        status: "Running",
+        productionStatus: "Healthy",
+        productionInfo: "Packaging",
+        technicianId: 3,
+        siteId: 1,
+        locationId: 1,
+        lastService: null,
+        nextService: null,
+        startedAt: new Date(),
+        startedById: 3,
+      },
+      {
+        id: 8,
+        code: "MACH-008",
+        status: "Stopped",
+        productionStatus: "Needs maintenance",
+        productionInfo: "Quality Check",
+        technicianId: 3,
+        siteId: 3,
+        locationId: 3,
+        lastService: null,
+        nextService: null,
+        startedAt: new Date(),
+        startedById: 3,
+      },
+      {
+        id: 9,
+        code: "MACH-009",
+        status: "Running",
+        productionStatus: "Healthy",
+        productionInfo: "Assembly",
+        technicianId: 3,
+        siteId: 4, // Xander's Hub
+        locationId: 4,
+        lastService: null,
+        nextService: null,
+        startedAt: new Date(),
+        startedById: 3,
+      },
+      {
+        id: 10,
+        code: "MACH-010",
+        status: "Running",
+        productionStatus: "Healthy",
+        productionInfo: "Final Inspection",
+        technicianId: 3,
+        siteId: 2,
+        locationId: 2,
+        lastService: null,
+        nextService: null,
+        startedAt: new Date(),
+        startedById: 3,
+      },
     ],
   });
 
-  // Create services
+  // Create services (existing entries)
   await prisma.service.createMany({
     data: [
       {
