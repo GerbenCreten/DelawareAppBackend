@@ -26,7 +26,10 @@ export const login = async (
   return { token };
 };
 
-export const getUsersWithRoles = async (user: { id: number; role: string }, pageNr: number): Promise<UserSummary[]> => {
+export const getUsersWithRoles = async (
+  user: { id: number; role: string },
+  pageNr: number
+): Promise<UserSummary[]> => {
   try {
     if (user.role === "Admin") {
       const itemsPerPage = 10;
@@ -44,7 +47,7 @@ export const getUsersWithRoles = async (user: { id: number; role: string }, page
         },
       });
 
-      const itemSummary = items.map(u => ({
+      const itemSummary = items.map((u) => ({
         id: u.id,
         name: `${u.firstname} ${u.lastname}`,
         role: u.role.name,
@@ -65,8 +68,21 @@ export const getUsersWithRoles = async (user: { id: number; role: string }, page
 
 export async function createUser(
   user: { id: number; role: string },
-  data: { firstname: string; lastname: string; birthDate: string; addressId: number;
-     email: string; gsm?: string; roleid: number; password: string, country: string, place: string, street: string, number: string, postcode: string }
+  data: {
+    firstname: string;
+    lastname: string;
+    birthDate: string;
+    addressId: number;
+    email: string;
+    gsm?: string;
+    roleid: number;
+    password: string;
+    country: string;
+    place: string;
+    street: string;
+    number: string;
+    postcode: string;
+  }
 ) {
   if (user.role !== "Admin") {
     throw ServiceError.forbidden("Only admins can create a user");
@@ -102,8 +118,8 @@ export async function createUser(
       email: data.email,
       phone: data.gsm,
       status: true,
-      passwordHash:  hashedPassword,
-      addressId: data.addressId,
+      passwordHash: hashedPassword,
+      addressId: adressData.id, // Use the newly created address id
       roleId: data.roleid,
     },
   });
@@ -114,7 +130,20 @@ export async function createUser(
 export async function updateUser(
   user: { id: number; role: string },
   userId: number,
-  data: { firstname?: string; lastname?: string; birthDate?: string; email?: string; gsm?: string; roleid?: number; status?: boolean, country?: string, place?: string, street?: string, number?: string, postcode?: string }
+  data: {
+    firstname?: string;
+    lastname?: string;
+    birthDate?: string;
+    email?: string;
+    gsm?: string;
+    roleid?: number;
+    status?: boolean;
+    country?: string;
+    place?: string;
+    street?: string;
+    number?: string;
+    postcode?: string;
+  }
 ) {
   if (user.role !== "Admin") {
     throw ServiceError.forbidden("Only admins can update a user");
@@ -139,7 +168,7 @@ export async function updateUser(
       },
     });
   }
-  
+
   const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: {
@@ -153,7 +182,7 @@ export async function updateUser(
     },
     include: { address: true },
   });
-  
+
   // Flatten address information
   const { address, ...userWithoutAddressId } = updatedUser;
   return { ...userWithoutAddressId, ...address };
@@ -231,61 +260,61 @@ export async function getTotalUserCount(user: { id: number; role: string }): Pro
 }
 
 export async function searchUsers(
-	user: { id: number; role: string },
-	criteria: {
-		searchTerm?: string;
-		selectedRoles?: { id: number; name: string }[];
-		statusFilter?: string;
-		page?: number;
-		pageSize?: number;
-	}
+  user: { id: number; role: string },
+  criteria: {
+    searchTerm?: string;
+    selectedRoles?: { id: number; name: string }[];
+    statusFilter?: string;
+    page?: number;
+    pageSize?: number;
+  }
 ) {
-	if (user.role !== "Admin") {
-		throw ServiceError.forbidden("Only admins can search users");
-	}
-	const { searchTerm = "", selectedRoles = [], statusFilter, page = 1, pageSize = 10 } = criteria;
-	const roleIds = selectedRoles.map(r => r.id);
-	let status: boolean | undefined;
-	if (statusFilter === "active") status = true;
-	else if (statusFilter === "inactive") status = false;
+  if (user.role !== "Admin") {
+    throw ServiceError.forbidden("Only admins can search users");
+  }
+  const { searchTerm = "", selectedRoles = [], statusFilter, page = 1, pageSize = 10 } = criteria;
+  const roleIds = selectedRoles.map((r) => r.id);
+  let status: boolean | undefined;
+  if (statusFilter === "active") status = true;
+  else if (statusFilter === "inactive") status = false;
 
-	let whereClause: any = {};
-	if (searchTerm) {
-		whereClause.OR = [
-			{ firstname: { contains: searchTerm } },
-			{ lastname: { contains: searchTerm } },
-			{ email: { contains: searchTerm } }
-		];
-	}
-	if (roleIds.length) {
-		whereClause.roleId = { in: roleIds };
-	}
-	if (typeof status === "boolean") {
-		whereClause.status = status;
-	}
-	const skip = (page - 1) * pageSize;
-	const [items, totalCount] = await Promise.all([
-		prisma.user.findMany({
-			skip,
-			take: pageSize,
-			where: whereClause,
-			select: {
-				id: true,
-				firstname: true,
-				lastname: true,
-				role: true,
-				status: true,
-			}
-		}),
-		prisma.user.count({ where: whereClause })
-	]);
+  let whereClause: any = {};
+  if (searchTerm) {
+    whereClause.OR = [
+      { firstname: { contains: searchTerm } },
+      { lastname: { contains: searchTerm } },
+      { email: { contains: searchTerm } },
+    ];
+  }
+  if (roleIds.length) {
+    whereClause.roleId = { in: roleIds };
+  }
+  if (typeof status === "boolean") {
+    whereClause.status = status;
+  }
+  const skip = (page - 1) * pageSize;
+  const [items, totalCount] = await Promise.all([
+    prisma.user.findMany({
+      skip,
+      take: pageSize,
+      where: whereClause,
+      select: {
+        id: true,
+        firstname: true,
+        lastname: true,
+        role: true,
+        status: true,
+      },
+    }),
+    prisma.user.count({ where: whereClause }),
+  ]);
 
-	const totalPages = Math.ceil(totalCount / pageSize);
-	const list = items.map(u => ({
-		id: u.id,
-		name: `${u.firstname} ${u.lastname}`,
-		role: u.role.name,
-		status: u.status,
-	}));
-	return { items: list, totalPages };
+  const totalPages = Math.ceil(totalCount / pageSize);
+  const list = items.map((u) => ({
+    id: u.id,
+    name: `${u.firstname} ${u.lastname}`,
+    role: u.role.name,
+    status: u.status,
+  }));
+  return { items: list, totalPages };
 }
