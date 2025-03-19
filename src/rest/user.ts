@@ -87,6 +87,12 @@ router.get(
     }
   })
 );
+router.get(
+  "/me",
+  asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    return res.json(user);
+  }));
 
 router.get(
   "/:id",
