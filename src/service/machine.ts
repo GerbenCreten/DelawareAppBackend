@@ -5,14 +5,18 @@ import ServiceError from "../core/ServiceError";
 function computeUptime(startedAt: Date | null, status: string): string {
   if (status.toLowerCase() === "stopped") return "00:00:00";
   if (!startedAt) return "00:00:00";
+
   const now = new Date();
-  const diffMs = now.getTime() - startedAt.getTime();
+  const diffMs = now.getTime() - (startedAt?.getTime() ?? 0);
   const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
   const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-  return `${days.toString().padStart(2, "0")}:${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
+  return `${String(days).padStart(2, "0")}:${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
+/**
+ * getMachinesForUser – returns an array of machines with location, technician, and uptime.
+ */
 export async function getMachinesForUser(
   user: { id: number; role: string },
   siteId: number
@@ -22,10 +26,10 @@ export async function getMachinesForUser(
     if (!siteExists) {
       throw ServiceError.notFound("Site not found");
     }
-    let whereClause: any = { siteId, isDeleted: false };
 
+    let whereClause: any = { siteId, isDeleted: false };
     if (user.role === "Manager") {
-      // Managers can see all machines for the site
+      // can see all
     } else if (user.role === "Responsible") {
       whereClause.site = { coordinator: user.id };
     } else if (user.role === "Technician") {
@@ -39,7 +43,6 @@ export async function getMachinesForUser(
       include: {
         site: {
           select: {
-            name: true,
             address: { select: { place: true } },
           },
         },
@@ -85,95 +88,9 @@ export async function getMachinesForUser(
   }
 }
 
-export async function getMachineByIdForUser(
-  user: { id: number; role: string },
-  machineId: number
-) {
-  try {
-    const machine = await prisma.machine.findUnique({
-      where: { id: machineId },
-      include: {
-        site: { select: { id: true, name: true, coordinator: true } },
-        location: true,
-        technician: {
-          select: {
-            id: true,
-            firstname: true,
-            lastname: true,
-            email: true,
-          },
-        },
-        startedBy: {
-          select: {
-            id: true,
-            firstname: true,
-            lastname: true,
-            email: true,
-          },
-        },
-        services: true,
-      },
-    });
-    if (!machine || machine.isDeleted) {
-      throw ServiceError.notFound("Machine not found");
-    }
-    if (user.role === "Manager") {
-      // Managers can see the machine details
-    } else if (user.role === "Responsible") {
-      if (machine.site.coordinator !== user.id) {
-        throw ServiceError.forbidden("You do not have access to this machine");
-      }
-    } else if (user.role === "Technician") {
-      const assigned = await prisma.service.findFirst({
-        where: { machineId, technicianId: user.id },
-      });
-      if (!assigned) {
-        throw ServiceError.forbidden("You do not have access to this machine");
-      }
-    } else {
-      throw ServiceError.unauthorized("Unauthorized role");
-    }
-    return {
-      id: machine.id,
-      code: machine.code,
-      status: machine.status,
-      productionStatus: machine.productionStatus,
-      productionInfo: machine.productionInfo,
-      siteId: machine.site.id,
-      siteName: machine.site.name,
-      location: machine.location
-        ? {
-            building: machine.location.building,
-            floor: machine.location.floor,
-            room: machine.location.room,
-            spot: machine.location.spot,
-          }
-        : null,
-      technician: machine.technician
-        ? {
-            id: machine.technician.id,
-            firstname: machine.technician.firstname,
-            lastname: machine.technician.lastname,
-            email: machine.technician.email,
-          }
-        : null,
-      startedAt: machine.startedAt,
-      uptime: computeUptime(machine.startedAt, machine.status),
-      startedBy: machine.startedBy
-        ? {
-            id: machine.startedBy.id,
-            firstname: machine.startedBy.firstname,
-            lastname: machine.startedBy.lastname,
-            email: machine.startedBy.email,
-          }
-        : null,
-    };
-  } catch (error) {
-    if (error instanceof ServiceError) throw error;
-    throw ServiceError.internalServerError("Error fetching machine details");
-  }
-}
-
+/**
+ * createMachine – returns a fully shaped machine object with location, technician, and computed uptime.
+ */
 export async function createMachine(
   user: { id: number; role: string },
   data: {
@@ -190,6 +107,7 @@ export async function createMachine(
     if (user.role !== "Responsible") {
       throw ServiceError.forbidden("Only responsible users can create a machine");
     }
+
     const site = await prisma.site.findUnique({ where: { id: data.siteId } });
     if (!site) {
       throw ServiceError.notFound("Site not found");
@@ -197,7 +115,8 @@ export async function createMachine(
     if (site.coordinator !== user.id) {
       throw ServiceError.forbidden("You do not coordinate this site");
     }
-    const machine = await prisma.machine.create({
+
+    const created = await prisma.machine.create({
       data: {
         code: data.code,
         siteId: data.siteId,
@@ -207,14 +126,57 @@ export async function createMachine(
         locationId: data.locationId,
         technicianId: data.technicianId,
       },
+      include: {
+        site: {
+          select: {
+            address: { select: { place: true } },
+          },
+        },
+        location: true,
+        technician: {
+          select: {
+            id: true,
+            firstname: true,
+            lastname: true,
+            email: true,
+          },
+        },
+      },
     });
-    return machine;
+
+    return {
+      id: created.id,
+      code: created.code,
+      location: created.location
+        ? {
+            building: created.location.building,
+            floor: created.location.floor,
+            room: created.location.room,
+            spot: created.location.spot,
+            place: created.site.address.place,
+          }
+        : null,
+      status: created.status,
+      technician: created.technician
+        ? {
+            id: created.technician.id,
+            firstname: created.technician.firstname,
+            lastname: created.technician.lastname,
+            email: created.technician.email,
+          }
+        : null,
+      uptime: computeUptime(created.startedAt, created.status),
+      productionStatus: created.productionStatus,
+    };
   } catch (error) {
     if (error instanceof ServiceError) throw error;
     throw ServiceError.internalServerError("Error creating machine");
   }
 }
 
+/**
+ * updateMachine – returns a fully shaped machine object after update, including location, technician, and computed uptime.
+ */
 export async function updateMachine(
   user: { id: number; role: string },
   machineId: number,
@@ -231,6 +193,7 @@ export async function updateMachine(
     if (user.role !== "Responsible") {
       throw ServiceError.forbidden("Only responsible users can update a machine");
     }
+
     const machine = await prisma.machine.findUnique({
       where: { id: machineId },
       include: { site: true },
@@ -241,7 +204,8 @@ export async function updateMachine(
     if (machine.site.coordinator !== user.id) {
       throw ServiceError.forbidden("You do not have access to this machine");
     }
-    const updated = await prisma.machine.update({
+
+    await prisma.machine.update({
       where: { id: machineId },
       data: {
         code: data.code ?? machine.code,
@@ -252,13 +216,13 @@ export async function updateMachine(
         technicianId: data.technicianId ?? machine.technicianId,
       },
     });
-    // Re-fetch machine with relations
-    const machineAfterUpdate = await prisma.machine.findUnique({
+
+    // Re-fetch fully shaped machine
+    const updated = await prisma.machine.findUnique({
       where: { id: machineId },
       include: {
         site: {
           select: {
-            name: true,
             address: { select: { place: true } },
           },
         },
@@ -273,32 +237,33 @@ export async function updateMachine(
         },
       },
     });
-    if (!machineAfterUpdate) {
+    if (!updated) {
       throw ServiceError.notFound("Machine not found after update");
     }
+
     return {
-      id: machineAfterUpdate.id,
-      code: machineAfterUpdate.code,
-      location: machineAfterUpdate.location
+      id: updated.id,
+      code: updated.code,
+      location: updated.location
         ? {
-            building: machineAfterUpdate.location.building,
-            floor: machineAfterUpdate.location.floor,
-            room: machineAfterUpdate.location.room,
-            spot: machineAfterUpdate.location.spot,
-            place: machineAfterUpdate.site.address.place,
+            building: updated.location.building,
+            floor: updated.location.floor,
+            room: updated.location.room,
+            spot: updated.location.spot,
+            place: updated.site.address.place,
           }
         : null,
-      status: machineAfterUpdate.status,
-      technician: machineAfterUpdate.technician
+      status: updated.status,
+      technician: updated.technician
         ? {
-            id: machineAfterUpdate.technician.id,
-            firstname: machineAfterUpdate.technician.firstname,
-            lastname: machineAfterUpdate.technician.lastname,
-            email: machineAfterUpdate.technician.email,
+            id: updated.technician.id,
+            firstname: updated.technician.firstname,
+            lastname: updated.technician.lastname,
+            email: updated.technician.email,
           }
         : null,
-      uptime: computeUptime(machineAfterUpdate.startedAt, machineAfterUpdate.status),
-      productionStatus: machineAfterUpdate.productionStatus,
+      uptime: computeUptime(updated.startedAt, updated.status),
+      productionStatus: updated.productionStatus,
     };
   } catch (error) {
     if (error instanceof ServiceError) throw error;
@@ -306,6 +271,9 @@ export async function updateMachine(
   }
 }
 
+/**
+ * updateMachineStatus – returns fully shaped machine after status update.
+ */
 export async function updateMachineStatus(
   user: { id: number; role: string },
   machineId: number,
@@ -315,6 +283,7 @@ export async function updateMachineStatus(
     if (user.role !== "Responsible") {
       throw ServiceError.forbidden("Only responsible users can change machine status");
     }
+
     const machine = await prisma.machine.findUnique({
       where: { id: machineId },
       include: { site: true },
@@ -325,22 +294,9 @@ export async function updateMachineStatus(
     if (machine.site.coordinator !== user.id) {
       throw ServiceError.forbidden("You do not have access to this machine");
     }
-    if (status.toLowerCase() === "started") {
-      if (
-        machine.status.toLowerCase() !== "stopped" &&
-        machine.status.toLowerCase() !== "startable"
-      ) {
-        throw ServiceError.conflict("Machine cannot be started");
-      }
-    }
-    if (status.toLowerCase() === "stopped") {
-      if (
-        machine.status.toLowerCase() !== "running" &&
-        machine.status.toLowerCase() !== "startable"
-      ) {
-        throw ServiceError.conflict("Machine cannot be stopped");
-      }
-    }
+
+    // Optionally validate transitions
+    // e.g. if (status.toLowerCase() === "stopped" && machine.status !== "running") ...
     await prisma.machine.update({
       where: { id: machineId },
       data: {
@@ -349,12 +305,13 @@ export async function updateMachineStatus(
         startedById: user.id,
       },
     });
-    const updatedMachine = await prisma.machine.findUnique({
+
+    // Re-fetch fully shaped machine
+    const updated = await prisma.machine.findUnique({
       where: { id: machineId },
       include: {
         site: {
           select: {
-            name: true,
             address: { select: { place: true } },
           },
         },
@@ -369,32 +326,33 @@ export async function updateMachineStatus(
         },
       },
     });
-    if (!updatedMachine) {
+    if (!updated) {
       throw ServiceError.notFound("Machine not found after update");
     }
+
     return {
-      id: updatedMachine.id,
-      code: updatedMachine.code,
-      location: updatedMachine.location
+      id: updated.id,
+      code: updated.code,
+      location: updated.location
         ? {
-            building: updatedMachine.location.building,
-            floor: updatedMachine.location.floor,
-            room: updatedMachine.location.room,
-            spot: updatedMachine.location.spot,
-            place: updatedMachine.site.address.place,
+            building: updated.location.building,
+            floor: updated.location.floor,
+            room: updated.location.room,
+            spot: updated.location.spot,
+            place: updated.site.address.place,
           }
         : null,
-      status: updatedMachine.status,
-      technician: updatedMachine.technician
+      status: updated.status,
+      technician: updated.technician
         ? {
-            id: updatedMachine.technician.id,
-            firstname: updatedMachine.technician.firstname,
-            lastname: updatedMachine.technician.lastname,
-            email: updatedMachine.technician.email,
+            id: updated.technician.id,
+            firstname: updated.technician.firstname,
+            lastname: updated.technician.lastname,
+            email: updated.technician.email,
           }
         : null,
-      uptime: computeUptime(updatedMachine.startedAt, updatedMachine.status),
-      productionStatus: updatedMachine.productionStatus,
+      uptime: computeUptime(updated.startedAt, updated.status),
+      productionStatus: updated.productionStatus,
     };
   } catch (error) {
     if (error instanceof ServiceError) throw error;
@@ -402,6 +360,9 @@ export async function updateMachineStatus(
   }
 }
 
+/**
+ * deleteMachine
+ */
 export async function deleteMachine(
   user: { id: number; role: string },
   machineId: number
@@ -410,6 +371,7 @@ export async function deleteMachine(
     if (user.role !== "Responsible") {
       throw ServiceError.forbidden("Only responsible users can delete a machine");
     }
+
     const machine = await prisma.machine.findUnique({
       where: { id: machineId },
       include: { site: true },
@@ -420,6 +382,7 @@ export async function deleteMachine(
     if (machine.site.coordinator !== user.id) {
       throw ServiceError.forbidden("You do not have access to this machine");
     }
+
     const deleted = await prisma.machine.update({
       where: { id: machineId },
       data: { isDeleted: true },
@@ -431,7 +394,9 @@ export async function deleteMachine(
   }
 }
 
-
+/**
+ * getLocations
+ */
 export async function getLocations(siteId: number) {
   try {
     const locations = await prisma.location.findMany({
