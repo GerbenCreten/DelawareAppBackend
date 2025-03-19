@@ -2,7 +2,13 @@ import { Router, Request, Response } from "express";
 import asyncHandler from "../utils/asyncHandler";
 import ServiceError from "../core/ServiceError";
 import * as machineService from "../service/machine";
-import { machineIdSchema, machineQuerySchema, createMachineSchema, updateMachineSchema, updateMachineStatusSchema } from "../validation/machine";
+import {
+  machineIdSchema,
+  machineQuerySchema,
+  createMachineSchema,
+  updateMachineSchema,
+  updateMachineStatusSchema,
+} from "../validation/machine";
 import { validateRequest } from "../core/validation";
 import { getLogger } from "../core/logging";
 
@@ -19,17 +25,35 @@ router.get(
       return res.json({ items: machines });
     } catch (err: any) {
       if (err instanceof ServiceError) {
-        if (err.isForbidden)
-          return res.status(403).json({ message: err.message });
-        if (err.isNotFound)
-          return res.status(404).json({ message: err.message });
+        if (err.isForbidden) return res.status(403).json({ message: err.message });
+        if (err.isNotFound) return res.status(404).json({ message: err.message });
       }
-      getLogger().error("Erorr while getting machines: ", err);
+      getLogger().error("Error while getting machines: ", err);
       return res.status(500).json({ message: "Internal Server Error" });
     }
   })
 );
 
+router.get(
+  "/locations",
+  asyncHandler(async (req: Request, res: Response) => {
+    const siteId = Number(req.query.siteId);
+    if (!siteId) {
+      return res.status(400).json({ message: "siteId query parameter is required" });
+    }
+    try {
+      const locations = await machineService.getLocations(siteId);
+      return res.json(locations);
+    } catch (err: any) {
+      if (err instanceof ServiceError) {
+        if (err.isForbidden) return res.status(403).json({ message: err.message });
+        if (err.isNotFound) return res.status(404).json({ message: err.message });
+      }
+      getLogger().error("Error while fetching locations: ", err);
+      return res.status(500).json({ message: "Internal Server Error" });
+    }
+  })
+);
 
 router.get(
   "/:id",
@@ -42,17 +66,14 @@ router.get(
       return res.json(machine);
     } catch (err: any) {
       if (err instanceof ServiceError) {
-        if (err.isForbidden)
-          return res.status(403).json({ message: err.message });
-        if (err.isNotFound)
-          return res.status(404).json({ message: err.message });
+        if (err.isForbidden) return res.status(403).json({ message: err.message });
+        if (err.isNotFound) return res.status(404).json({ message: err.message });
       }
       getLogger().error("Error while getting machine by id: ", err);
       return res.status(500).json({ message: "Internal Server Error" });
     }
   })
 );
-
 
 router.post(
   "/",
@@ -64,17 +85,14 @@ router.post(
       return res.status(201).json(machine);
     } catch (err: any) {
       if (err instanceof ServiceError) {
-        if (err.isForbidden)
-          return res.status(403).json({ message: err.message });
-        if (err.isNotFound)
-          return res.status(404).json({ message: err.message });
+        if (err.isForbidden) return res.status(403).json({ message: err.message });
+        if (err.isNotFound) return res.status(404).json({ message: err.message });
       }
       getLogger().error("Error while creating machine: ", err);
       return res.status(500).json({ message: "Internal Server Error" });
     }
   })
 );
-
 
 router.put(
   "/:id",
@@ -87,17 +105,14 @@ router.put(
       return res.json(updated);
     } catch (err: any) {
       if (err instanceof ServiceError) {
-        if (err.isForbidden)
-          return res.status(403).json({ message: err.message });
-        if (err.isNotFound)
-          return res.status(404).json({ message: err.message });
+        if (err.isForbidden) return res.status(403).json({ message: err.message });
+        if (err.isNotFound) return res.status(404).json({ message: err.message });
       }
       getLogger().error("Error while updating machine: ", err);
       return res.status(500).json({ message: "Internal Server Error" });
     }
   })
 );
-
 
 router.patch(
   "/:id/status",
@@ -111,17 +126,14 @@ router.patch(
       return res.json(updated);
     } catch (err: any) {
       if (err instanceof ServiceError) {
-        if (err.isForbidden)
-          return res.status(403).json({ message: err.message });
-        if (err.isNotFound)
-          return res.status(404).json({ message: err.message });
+        if (err.isForbidden) return res.status(403).json({ message: err.message });
+        if (err.isNotFound) return res.status(404).json({ message: err.message });
       }
       getLogger().error("Error while updating machine status: ", err);
       return res.status(500).json({ message: "Internal Server Error" });
     }
   })
 );
-
 
 router.delete(
   "/:id",
@@ -131,13 +143,11 @@ router.delete(
     const machineId = Number(req.params.id);
     try {
       await machineService.deleteMachine(user, machineId);
-    return res.status(204).send();
+      return res.status(204).send();
     } catch (err: any) {
       if (err instanceof ServiceError) {
-        if (err.isForbidden)
-          return res.status(403).json({ message: err.message });
-        if (err.isNotFound)
-          return res.status(404).json({ message: err.message });
+        if (err.isForbidden) return res.status(403).json({ message: err.message });
+        if (err.isNotFound) return res.status(404).json({ message: err.message });
       }
       getLogger().error("Error while deleting machine: ", err);
       return res.status(500).json({ message: "Internal Server Error" });

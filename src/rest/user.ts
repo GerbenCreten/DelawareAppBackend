@@ -10,6 +10,25 @@ import { createUserSchema, updateUserSchema, searchUsersSchema } from "../valida
 const router = Router();
 
 router.get(
+  "/technicians",
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const user = (req as any).user;
+      const technicians = await userService.getTechnicians(user);
+      return res.json({ items: technicians });
+    } catch (err: any) {
+      if (err instanceof ServiceError) {
+        if (err.isForbidden) {
+          return res.status(403).json({ message: err.message });
+        }
+      }
+      getLogger().error("Error while fetching technicians: ", err);
+      return res.status(500).json({ message: "Internal Server Error" });
+    }
+  })
+);
+
+router.get(
   "/pages/:id",
   validateRequest({ params: idSchema }),
   asyncHandler(async (req: Request, res: Response) => {
@@ -17,9 +36,9 @@ router.get(
       const user = (req as any).user;
       const users = await userService.getUsersWithRoles(user, Number(req.params.id));
       const totalPages = await userService.getTotalUserCount(user);
-      return res.json({ 
+      return res.json({
         items: users,
-        totalPages: totalPages
+        totalPages,
       });
     } catch (err: any) {
       if (err instanceof ServiceError) {
@@ -90,7 +109,7 @@ router.get(
 
 router.get(
   "/:id",
-  validateRequest({ params: idSchema, }),
+  validateRequest({ params: idSchema }),
   asyncHandler(async (req: Request, res: Response) => {
     const user = (req as any).user;
     const userId = Number(req.params.id);
