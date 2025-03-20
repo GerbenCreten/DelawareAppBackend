@@ -336,8 +336,8 @@ async function main() {
     data: [
       {
         id: 1,
-        start: new Date(),
-        end: new Date(),
+        start: new Date(2024, 2, 18),
+        end: new Date(2024, 2, 19),
         reason: "Regular Maintenance",
         serviceRapport: Buffer.from("Maintenance report 1"),
         comments: Buffer.from("Changed oil"),
@@ -347,8 +347,8 @@ async function main() {
       },
       {
         id: 2,
-        start: new Date(),
-        end: new Date(),
+        start: new Date(2025, 8, 19),
+        end: null,
         reason: "Emergency Repair",
         serviceRapport: Buffer.from("Emergency fix details"),
         comments: Buffer.from("Replaced filter"),
@@ -356,6 +356,17 @@ async function main() {
         technicianId: 3,
         machineId: 3,
       },
+      {
+      id: 3,
+      start: new Date(2025, 2, 1), // March 1, 2025
+      end: new Date(2025, 2, 2),   // March 2, 2025
+      reason: "Regular Maintenance",
+      serviceRapport: Buffer.from("Maintenance completed"),
+      comments: Buffer.from("All systems checked"),
+      status: "Completed",
+      technicianId: 3,
+      machineId: 1  // This is for the machine you're querying
+    },
     ],
   });
 }

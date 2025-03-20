@@ -14,6 +14,31 @@ function computeUptime(startedAt: Date | null, status: string): string {
 }
 
 
+// Add this helper function at the top with the other utility functions
+function calculateDaysSinceLastMaintenance(services: any[]): number | null {
+  
+  if (!services || services.length === 0) {
+    return null;
+  }
+  
+  const completedServices = services.filter(s => s.status === 'Completed');
+  
+  const lastService = completedServices
+    .sort((a, b) => new Date(b.end).getTime() - new Date(a.end).getTime())[0];
+  
+  
+  if (!lastService || !lastService.end) {
+    return null;
+  }
+  
+  const now = new Date();
+  const lastServiceDate = new Date(lastService.end);
+  const diffTime = Math.abs(now.getTime() - lastServiceDate.getTime());
+  const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  
+  return days;
+}
+
 export async function getMachinesForUser(
   user: { id: number; role: string },
   siteId: number
@@ -112,7 +137,15 @@ export async function getMachineById (
             email: true,
           },
         },
-        services: true,
+        services: {
+          select: {
+            end: true,
+            status: true,
+          },
+          orderBy: {
+            end: 'desc',
+          },
+        },
       },
     });
 
@@ -135,6 +168,8 @@ export async function getMachineById (
     } else {
       throw ServiceError.unauthorized("Unauthorized role");
     }
+
+    const daysSinceLastMaintenance = calculateDaysSinceLastMaintenance(machine.services);
 
     return {
       id: machine.id,
@@ -168,6 +203,7 @@ export async function getMachineById (
             email: machine.startedBy.email,
           }
         : null,
+      daysSinceLastMaintenance: daysSinceLastMaintenance,
     };
   } catch (error) {
     if (error instanceof ServiceError) throw error;
