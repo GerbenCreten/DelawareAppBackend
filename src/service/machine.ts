@@ -18,23 +18,18 @@ function computeUptime(startedAt: Date | null, status: string): string {
 
 // Add this helper function at the top with the other utility functions
 function calculateDaysSinceLastMaintenance(services: any[]): number | null {
-  console.log('Services received:', JSON.stringify(services, null, 2));
   
   if (!services || services.length === 0) {
-    console.log('No services found');
     return null;
   }
   
   const completedServices = services.filter(s => s.status === 'Completed');
-  console.log('Completed services:', JSON.stringify(completedServices, null, 2));
   
   const lastService = completedServices
     .sort((a, b) => new Date(b.end).getTime() - new Date(a.end).getTime())[0];
   
-  console.log('Last completed service:', JSON.stringify(lastService, null, 2));
   
   if (!lastService || !lastService.end) {
-    console.log('No completed service with end date found');
     return null;
   }
   
@@ -43,7 +38,6 @@ function calculateDaysSinceLastMaintenance(services: any[]): number | null {
   const diffTime = Math.abs(now.getTime() - lastServiceDate.getTime());
   const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   
-  console.log(`Days since last maintenance: ${days}`);
   return days;
 }
 
