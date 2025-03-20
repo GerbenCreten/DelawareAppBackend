@@ -318,3 +318,22 @@ export async function searchUsers(
   }));
   return { items: list, totalPages };
 }
+
+export async function getTechnicians(user: { id: number; role: string }) {
+  try {
+    const technicians = await prisma.user.findMany({
+      where: {
+        role: { name: "Technician" },
+      },
+      select: {
+        id: true,
+        firstname: true,
+        lastname: true,
+        email: true,
+      },
+    });
+    return technicians;
+  } catch (error) {
+    throw ServiceError.internalServerError("Error fetching technicians");
+  }
+}
