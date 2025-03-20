@@ -62,7 +62,7 @@ router.get(
     const user = (req as any).user;
     const machineId = Number(req.params.id);
     try {
-      const machine = await machineService.getMachineByIdForUser(user, machineId);
+      const machine = await machineService.getMachineById(user, machineId);
       return res.json(machine);
     } catch (err: any) {
       if (err instanceof ServiceError) {

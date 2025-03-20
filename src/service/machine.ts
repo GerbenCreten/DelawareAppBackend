@@ -1,7 +1,6 @@
 import { prisma } from "../data";
 import ServiceError from "../core/ServiceError";
 
-// Utility to compute uptime
 function computeUptime(startedAt: Date | null, status: string): string {
   if (status.toLowerCase() === "stopped") return "00:00:00";
   if (!startedAt) return "00:00:00";
@@ -14,9 +13,7 @@ function computeUptime(startedAt: Date | null, status: string): string {
   return `${String(days).padStart(2, "0")}:${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
-/**
- * getMachinesForUser – returns an array of machines with location, technician, and uptime.
- */
+
 export async function getMachinesForUser(
   user: { id: number; role: string },
   siteId: number
@@ -88,9 +85,98 @@ export async function getMachinesForUser(
   }
 }
 
-/**
- * createMachine – returns a fully shaped machine object with location, technician, and computed uptime.
- */
+
+export async function getMachineById (
+  user: { id: number; role: string },
+  machineId: number
+) {
+  try {
+    const machine = await prisma.machine.findUnique({
+      where: { id: machineId },
+      include: {
+        site: { select: { id: true, name: true, coordinator: true } },
+        location: true,
+        technician: {
+          select: {
+            id: true,
+            firstname: true,
+            lastname: true,
+            email: true,
+          },
+        },
+        startedBy: {
+          select: {
+            id: true,
+            firstname: true,
+            lastname: true,
+            email: true,
+          },
+        },
+        services: true,
+      },
+    });
+
+    if (!machine || machine.isDeleted) {
+      throw ServiceError.notFound("Machine not found");
+    }
+
+    if (user.role === "Manager") {
+    } else if (user.role === "Responsible") {
+      if (machine.site.coordinator !== user.id) {
+        throw ServiceError.forbidden("You do not have access to this machine");
+      }
+    } else if (user.role === "Technician") {
+      const assigned = await prisma.service.findFirst({
+        where: { machineId, technicianId: user.id },
+      });
+      if (!assigned) {
+        throw ServiceError.forbidden("You do not have access to this machine");
+      }
+    } else {
+      throw ServiceError.unauthorized("Unauthorized role");
+    }
+
+    return {
+      id: machine.id,
+      code: machine.code,
+      status: machine.status,
+      productionStatus: machine.productionStatus,
+      productionInfo: machine.productionInfo,
+      siteId: machine.site.id,
+      siteName: machine.site.name,
+      location: machine.location
+        ? {
+            building: machine.location.building,
+            floor: machine.location.floor,
+            room: machine.location.room,
+            spot: machine.location.spot,
+          }
+        : null,
+      technician: {
+        id: machine.technician.id,
+        firstname: machine.technician.firstname,
+        lastname: machine.technician.lastname,
+        email: machine.technician.email,
+      },
+      startedAt: machine.startedAt,
+      uptime: computeUptime(machine.startedAt, machine.status),
+      startedBy: machine.startedBy
+        ? {
+            id: machine.startedBy.id,
+            firstname: machine.startedBy.firstname,
+            lastname: machine.startedBy.lastname,
+            email: machine.startedBy.email,
+          }
+        : null,
+    };
+  } catch (error) {
+    if (error instanceof ServiceError) throw error;
+    throw ServiceError.internalServerError("Error fetching machine details");
+  }
+}
+
+
+
 export async function createMachine(
   user: { id: number; role: string },
   data: {
@@ -174,9 +260,6 @@ export async function createMachine(
   }
 }
 
-/**
- * updateMachine – returns a fully shaped machine object after update, including location, technician, and computed uptime.
- */
 export async function updateMachine(
   user: { id: number; role: string },
   machineId: number,
@@ -217,7 +300,6 @@ export async function updateMachine(
       },
     });
 
-    // Re-fetch fully shaped machine
     const updated = await prisma.machine.findUnique({
       where: { id: machineId },
       include: {
@@ -271,9 +353,6 @@ export async function updateMachine(
   }
 }
 
-/**
- * updateMachineStatus – returns fully shaped machine after status update.
- */
 export async function updateMachineStatus(
   user: { id: number; role: string },
   machineId: number,
@@ -295,8 +374,6 @@ export async function updateMachineStatus(
       throw ServiceError.forbidden("You do not have access to this machine");
     }
 
-    // Optionally validate transitions
-    // e.g. if (status.toLowerCase() === "stopped" && machine.status !== "running") ...
     await prisma.machine.update({
       where: { id: machineId },
       data: {
@@ -306,7 +383,6 @@ export async function updateMachineStatus(
       },
     });
 
-    // Re-fetch fully shaped machine
     const updated = await prisma.machine.findUnique({
       where: { id: machineId },
       include: {
@@ -360,9 +436,6 @@ export async function updateMachineStatus(
   }
 }
 
-/**
- * deleteMachine
- */
 export async function deleteMachine(
   user: { id: number; role: string },
   machineId: number
@@ -394,9 +467,6 @@ export async function deleteMachine(
   }
 }
 
-/**
- * getLocations
- */
 export async function getLocations(siteId: number) {
   try {
     const locations = await prisma.location.findMany({
