@@ -49,8 +49,8 @@ router.get(
     const orderBy = rawOrderBy === "code" || rawOrderBy === "technician" ? rawOrderBy : "none";
 
     try {
-      const machines = await machineService.searchMachinesForUser(user, siteId, searchName, page, orderBy, orderDirection);
-      return res.json({ items: machines });
+      const { items, totalPages } = await machineService.searchMachinesForUser(user, siteId, searchName, page, orderBy, orderDirection);
+      return res.json({ items, totalPages });
     } catch (err: any) {
       if (err instanceof ServiceError) {
         if (err.isForbidden) return res.status(403).json({ message: err.message });

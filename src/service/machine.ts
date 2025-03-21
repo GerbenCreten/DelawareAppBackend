@@ -138,6 +138,9 @@ export async function searchMachinesForUser(
       throw ServiceError.unauthorized("Unauthorized role");
     }
 
+    const totalMachines = await prisma.machine.count({ where: whereClause });
+    const totalPages = Math.ceil(totalMachines / 10);
+
     const machines = await prisma.machine.findMany({
       where: whereClause,
       skip: (page - 1) * 10,
@@ -169,30 +172,33 @@ export async function searchMachinesForUser(
       },
     });
 
-    return machines.map((m) => ({
-      id: m.id,
-      code: m.code,
-      location: m.location
-        ? {
-            building: m.location.building,
-            floor: m.location.floor,
-            room: m.location.room,
-            spot: m.location.spot,
-            place: m.site.address.place,
-          }
-        : null,
-      status: m.status,
-      technician: m.technician
-        ? {
-            id: m.technician.id,
-            firstname: m.technician.firstname,
-            lastname: m.technician.lastname,
-            email: m.technician.email,
-          }
-        : null,
-      uptime: computeUptime(m.startedAt, m.status),
-      productionStatus: m.productionStatus,
-    }));
+    return {
+      items: machines.map((m) => ({
+        id: m.id,
+        code: m.code,
+        location: m.location
+          ? {
+              building: m.location.building,
+              floor: m.location.floor,
+              room: m.location.room,
+              spot: m.location.spot,
+              place: m.site.address.place,
+            }
+          : null,
+        status: m.status,
+        technician: m.technician
+          ? {
+              id: m.technician.id,
+              firstname: m.technician.firstname,
+              lastname: m.technician.lastname,
+              email: m.technician.email,
+            }
+          : null,
+        uptime: computeUptime(m.startedAt, m.status),
+        productionStatus: m.productionStatus,
+      })),
+      totalPages,
+    };
   } catch (error) {
     if (error instanceof ServiceError) throw error;
     throw ServiceError.internalServerError("Error fetching machines");
