@@ -149,26 +149,25 @@ export async function searchMachinesForUser(
         ...(orderBy === "technician" ? {
           technician: {
             firstname: orderDirection as 'asc' | 'desc',
-            lastname: orderDirection as 'asc' | 'desc'
           }
         } : orderBy === "code" ? { code: orderDirection as 'asc' | 'desc' }
         : { [orderBy]: orderDirection as 'asc' | 'desc' })
       } : undefined,
       include: {
-      site: {
-        select: {
-        address: { select: { place: true } },
+        site: {
+          select: {
+            address: { select: { place: true } },
+          },
         },
-      },
-      location: true,
-      technician: {
-        select: {
-        id: true,
-        firstname: true,
-        lastname: true,
-        email: true,
+        location: true,
+        technician: {
+          select: {
+            id: true,
+            firstname: true,
+            lastname: true,
+            email: true,
+          },
         },
-      },
       },
     });
 
