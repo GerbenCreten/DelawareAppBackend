@@ -142,16 +142,15 @@ export async function searchMachinesForUser(
       where: whereClause,
       skip: (page - 1) * 10,
       take: 10,
-      // orderBy: orderBy !== "none" ? {
-      //   ...(orderBy === "technician" ? {
-      //     technician: {
-      //       firstname: orderDirection as 'asc' | 'desc',
-      //       lastname: orderDirection as 'asc' | 'desc'
-      //     }
-      //   } : orderBy === "code" ? { code: orderDirection as 'asc' | 'desc' }
-      //   : { [orderBy]: orderDirection as 'asc' | 'desc' })
-      // } : undefined,
-      
+      orderBy: orderBy !== "none" ? {
+        ...(orderBy === "technician" ? {
+          technician: {
+            firstname: orderDirection as 'asc' | 'desc',
+            lastname: orderDirection as 'asc' | 'desc'
+          }
+        } : orderBy === "code" ? { code: orderDirection as 'asc' | 'desc' }
+        : { [orderBy]: orderDirection as 'asc' | 'desc' })
+      } : undefined,
       include: {
       site: {
         select: {
