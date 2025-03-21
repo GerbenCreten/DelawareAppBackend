@@ -1,5 +1,6 @@
 import { prisma } from "../data";
 import ServiceError from "../core/ServiceError";
+import { getLogger } from "../core/logging";
 
 function computeUptime(startedAt: Date | null, status: string): string {
   if (status.toLowerCase() === "stopped") return "00:00:00";
@@ -121,7 +122,7 @@ export async function searchMachinesForUser(
     if (!siteExists) {
       throw ServiceError.notFound("Site not found");
     }
-
+    getLogger().info(`Searching machines for site ${siteId} with name ${searchName}`);
     let whereClause: any = { siteId, isDeleted: false, code: { contains: searchName } };
     if (user.role === "Manager") {
       // can see all

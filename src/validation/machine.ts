@@ -9,7 +9,7 @@ export const machineQuerySchema = Joi.object({
 });
 export const machineSearchSchema = Joi.object({
   siteId: Joi.number().integer().positive().required(),
-  name: Joi.string().optional(),
+  name: Joi.string().optional().default(""),
   page: Joi.number().integer().positive().default(1).optional(),
 });
 

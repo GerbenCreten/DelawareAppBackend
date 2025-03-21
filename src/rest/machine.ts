@@ -8,6 +8,7 @@ import {
   createMachineSchema,
   updateMachineSchema,
   updateMachineStatusSchema,
+  machineSearchSchema,
 } from "../validation/machine";
 import { validateRequest } from "../core/validation";
 import { getLogger } from "../core/logging";
@@ -34,28 +35,28 @@ router.get(
   })
 );
 
-// router.get(
-//   "search/",
-//   validateRequest({ query: machineQuerySchema }),
-//   asyncHandler(async (req: Request, res: Response) => {
-//     const user = (req as any).user;
-//     const siteId = Number(req.query.siteId);
-//     const searchName = req.query.name;
-//     const page = Number(req.query.page) || 1;
+router.get(
+  "/search",
+  validateRequest({ query: machineSearchSchema }),
+  asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    const siteId = Number(req.query.siteId);
+    const searchName = req.query.name ? String(req.query.name).trim() : "";
+    const page = Number(req.query.page) || 1;
 
-//     try {
-//       const machines = await machineService.searchMachinesForUser(user, siteId, searchName, page);
-//       return res.json({ items: machines });
-//     } catch (err: any) {
-//       if (err instanceof ServiceError) {
-//         if (err.isForbidden) return res.status(403).json({ message: err.message });
-//         if (err.isNotFound) return res.status(404).json({ message: err.message });
-//       }
-//       getLogger().error("Error while getting machines: ", err);
-//       return res.status(500).json({ message: "Internal Server Error" });
-//     }
-//   })
-// );
+    try {
+      const machines = await machineService.searchMachinesForUser(user, siteId, searchName, page);
+      return res.json({ items: machines });
+    } catch (err: any) {
+      if (err instanceof ServiceError) {
+        if (err.isForbidden) return res.status(403).json({ message: err.message });
+        if (err.isNotFound) return res.status(404).json({ message: err.message });
+      }
+      getLogger().error("Error while getting machines: ", err);
+      return res.status(500).json({ message: "Internal Server Error" });
+    }
+  })
+);
 
 
 router.get(
