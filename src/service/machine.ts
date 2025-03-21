@@ -1,6 +1,7 @@
 import { prisma } from "../data";
 import ServiceError from "../core/ServiceError";
 import { getLogger } from "../core/logging";
+import { Console } from "console";
 
 function computeUptime(startedAt: Date | null, status: string): string {
   if (status.toLowerCase() === "stopped") return "00:00:00";
@@ -115,9 +116,12 @@ export async function searchMachinesForUser(
   user: { id: number; role: string },
   siteId: number,
   searchName: string,
-  page: number
+  page: number,
+  orderBy: string,
+  orderDirection: string
 ) {
   try {
+    getLogger().info('order by ' + orderBy + ' ' + orderDirection);
     const siteExists = await prisma.site.findUnique({ where: { id: siteId } });
     if (!siteExists) {
       throw ServiceError.notFound("Site not found");
@@ -138,21 +142,31 @@ export async function searchMachinesForUser(
       where: whereClause,
       skip: (page - 1) * 10,
       take: 10,
+      // orderBy: orderBy !== "none" ? {
+      //   ...(orderBy === "technician" ? {
+      //     technician: {
+      //       firstname: orderDirection as 'asc' | 'desc',
+      //       lastname: orderDirection as 'asc' | 'desc'
+      //     }
+      //   } : orderBy === "code" ? { code: orderDirection as 'asc' | 'desc' }
+      //   : { [orderBy]: orderDirection as 'asc' | 'desc' })
+      // } : undefined,
+      
       include: {
-        site: {
-          select: {
-            address: { select: { place: true } },
-          },
+      site: {
+        select: {
+        address: { select: { place: true } },
         },
-        location: true,
-        technician: {
-          select: {
-            id: true,
-            firstname: true,
-            lastname: true,
-            email: true,
-          },
+      },
+      location: true,
+      technician: {
+        select: {
+        id: true,
+        firstname: true,
+        lastname: true,
+        email: true,
         },
+      },
       },
     });
 

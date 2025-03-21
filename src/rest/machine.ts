@@ -43,9 +43,16 @@ router.get(
     const siteId = Number(req.query.siteId);
     const searchName = req.query.name ? String(req.query.name).trim() : "";
     const page = Number(req.query.page) || 1;
+    const orderDirection =
+      req.query.orderDirection &&
+      String(req.query.orderDirection).trim().toLowerCase() === "descending"
+        ? "desc"
+        : "asc";
+    const rawOrderBy = req.query.orderBy ? String(req.query.orderBy).trim().toLowerCase() : "none";
+    const orderBy = rawOrderBy === "code" || rawOrderBy === "technician" ? rawOrderBy : "none";
 
     try {
-      const machines = await machineService.searchMachinesForUser(user, siteId, searchName, page);
+      const machines = await machineService.searchMachinesForUser(user, siteId, searchName, page, orderBy, orderDirection);
       return res.json({ items: machines });
     } catch (err: any) {
       if (err instanceof ServiceError) {
