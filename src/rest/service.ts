@@ -6,6 +6,7 @@ import { createServiceSchema } from "../validation/service";
 import { validateRequest } from "../core/validation";
 import { getLogger } from "../core/logging";
 import multer from "multer";
+import { idSchema, updateServiceSchema } from "../validation/service";
 
 // Configure multer to filter for PDF files
 const upload = multer({
@@ -37,6 +38,26 @@ router.get(
         return res.status(400).json({ message: err.message });
       }
       return res.status(500).json({ message: 'Internal Server Error' });
+    }
+  })
+);
+
+router.get(
+  "/:id",
+  validateRequest({ params: idSchema }),
+  asyncHandler(async (req: Request, res: Response) => {
+    const serviceId = Number(req.params.id);
+
+    try {
+      const service = await serviceService.getServiceById(serviceId);
+      return res.json(service);
+    } catch (err: any) {
+      if (err instanceof ServiceError) {
+        if (err.isNotFound) return res.status(404).json({ message: err.message });
+        return res.status(400).json({ message: err.message });
+      }
+      getLogger().error("Error while fetching service by ID: ", err);
+      return res.status(500).json({ message: "Internal Server Error" });
     }
   })
 );
@@ -77,6 +98,27 @@ router.post(
         return res.status(400).json({ message: err.message });
       }
       getLogger().error("Error while creating service: ", err);
+      return res.status(500).json({ message: "Internal Server Error" });
+    }
+  })
+);
+
+router.put(
+  "/:id",
+  validateRequest({ params: idSchema, body: updateServiceSchema }),
+  asyncHandler(async (req: Request, res: Response) => {
+    const serviceId = Number(req.params.id);
+    const serviceData = req.body;
+
+    try {
+      const updatedService = await serviceService.updateService(serviceId, serviceData);
+      return res.json(updatedService);
+    } catch (err: any) {
+      if (err instanceof ServiceError) {
+        if (err.isNotFound) return res.status(404).json({ message: err.message });
+        return res.status(400).json({ message: err.message });
+      }
+      getLogger().error("Error while updating service: ", err);
       return res.status(500).json({ message: "Internal Server Error" });
     }
   })

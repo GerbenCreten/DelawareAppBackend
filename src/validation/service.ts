@@ -12,3 +12,18 @@ export const createServiceSchema = {
     comments: Joi.string().allow('', null),
   }),
 };
+
+export const idSchema = Joi.object({
+  id: Joi.number().integer().positive().required(),
+});
+
+export const updateServiceSchema = Joi.object({
+  machineId: Joi.number().integer().positive().optional(),
+  technicianId: Joi.number().integer().positive().optional(),
+  status: Joi.string().valid('Planned', 'InProgress', 'Completed', 'Cancelled').optional(),
+  startTime: Joi.string().pattern(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/).optional(),
+  endTime: Joi.string().pattern(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/).optional(),
+  date: Joi.date().iso().optional(),
+  reason: Joi.string().optional(),
+  comments: Joi.string().allow('', null).optional(),
+});

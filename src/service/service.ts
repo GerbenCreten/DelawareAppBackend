@@ -83,3 +83,40 @@ export async function createService(
     throw ServiceError.internalServerError('Error creating service');
   }
 }
+
+export async function getServiceById(serviceId: number) {
+  try {
+    const service = await prisma.service.findUnique({
+      where: { id: serviceId },
+    });
+
+    if (!service) {
+      throw ServiceError.notFound('Service not found');
+    }
+
+    return service;
+  } catch (error) {
+    throw ServiceError.internalServerError('Error fetching service by ID');
+  }
+}
+
+export async function updateService(serviceId: number, serviceData: any) {
+  try {
+    const existingService = await prisma.service.findUnique({
+      where: { id: serviceId },
+    });
+
+    if (!existingService) {
+      throw ServiceError.notFound('Service not found');
+    }
+
+    const updatedService = await prisma.service.update({
+      where: { id: serviceId },
+      data: serviceData,
+    });
+
+    return updatedService;
+  } catch (error) {
+    throw ServiceError.internalServerError('Error updating service');
+  }
+}
