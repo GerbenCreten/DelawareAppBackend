@@ -5,12 +5,34 @@ import * as userService from "../service/user";
 import { idSchema } from "../validation/site";
 import { validateRequest } from "../core/validation";
 import { getLogger } from "../core/logging";
-import { createUserSchema, updateUserSchema, searchUsersSchema } from "../validation/user";
+import { createUserSchema, updateUserSchema, searchUsersSchema, loginValidationSchema } from "../validation/user";
+import type { LoginRequest } from '../types/user';
+import { requireAuthentication } from '../core/auth';
 
 const router = Router();
 
+
+router.post("/login",
+  validateRequest(loginValidationSchema),
+  async (req: Request<{}, {}, LoginRequest>, res: Response) => {
+    const { email, password } = req.body as LoginRequest;
+    try {
+      const { token } = await userService.login(email, password);
+      res.status(200).json({ token });
+    } catch(error: any) {
+      if(error instanceof ServiceError && error.isUnauthorized) {
+        res.status(401).json({ error: error.message });
+      } else {
+        res.status(500).json({ error: error.message });
+      }
+    }
+    
+  }
+);
+
 router.get(
   "/technicians",
+  requireAuthentication,
   asyncHandler(async (req: Request, res: Response) => {
     try {
       const user = (req as any).user;
@@ -30,6 +52,7 @@ router.get(
 
 router.get(
   "/pages/:id",
+  requireAuthentication,
   validateRequest({ params: idSchema }),
   asyncHandler(async (req: Request, res: Response) => {
     try {
@@ -54,6 +77,7 @@ router.get(
 
 router.post(
   "/",
+  requireAuthentication,
   validateRequest({ body: createUserSchema }),
   asyncHandler(async (req: Request, res: Response) => {
     const user = (req as any).user;
@@ -73,6 +97,7 @@ router.post(
 
 router.post(
   "/search",
+  requireAuthentication,
   validateRequest({ body: searchUsersSchema }),
   asyncHandler(async (req: Request, res: Response) => {
     const user = (req as any).user;
@@ -92,6 +117,7 @@ router.post(
 
 router.get(
   "/responsible",
+  requireAuthentication,
   asyncHandler(async (req: Request, res: Response) => {
     try {
       const user = (req as any).user;
@@ -108,6 +134,7 @@ router.get(
 );
 router.get(
   "/me",
+  requireAuthentication,
   asyncHandler(async (req: Request, res: Response) => {
     const user = (req as any).user;
     return res.json(user);
@@ -115,6 +142,7 @@ router.get(
 
 router.get(
   "/:id",
+  requireAuthentication,
   validateRequest({ params: idSchema }),
   asyncHandler(async (req: Request, res: Response) => {
     const user = (req as any).user;
@@ -136,6 +164,7 @@ router.get(
 
 router.put(
   "/:id",
+  requireAuthentication,
   validateRequest({ params: idSchema, body: updateUserSchema }),
   asyncHandler(async (req: Request, res: Response) => {
     const user = (req as any).user;

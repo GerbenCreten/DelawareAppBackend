@@ -4,12 +4,16 @@ import { setupTestServer } from '../helpers/setupTestServer';
 import { createTestUser } from '../helpers/createTestUser';
 import { hashPassword } from '../../src/core/password';
 
-describe('Users API', () => {
+describe('Users API (including Auth tests)', () => {
   let app: any;
   let managerToken: string;
   let adminToken: string;
 
   beforeAll(async () => {
+    await prisma.user.deleteMany();
+    await prisma.role.deleteMany();
+    await prisma.address.deleteMany();
+
     const passwordhash = await hashPassword("wachtwoord");
     const data = {
       adress: [
@@ -176,6 +180,7 @@ describe('Users API', () => {
         { id: 3, country: "Belgium", place: "Ghent", street: "River Street", number: "3", postcode: "9000", countryCode: "BE" },
       ],
     });
+
     await prisma.role.createMany({
       data: [
         { id: 1, name: "Manager" },
@@ -183,16 +188,19 @@ describe('Users API', () => {
         { id: 3, name: "Technician" },
         { id: 4, name: "Admin" },
       ],
+      skipDuplicates: true,
     });
+
     await prisma.user.createMany({
       data: data.users,
     });
+
     const loginResponseAdmin = await request(app)
-      .post('/api/auth/login')
+      .post('/api/users/login')
       .send({ email: data.users[0].email, password: "wachtwoord" });
     adminToken = loginResponseAdmin.body.token;
     const loginResponseManager = await request(app)
-      .post('/api/auth/login')
+      .post('/api/users/login')
       .send({ email: data.users[2].email, password: "wachtwoord" });
     managerToken = loginResponseManager.body.token;
   });
@@ -202,6 +210,42 @@ describe('Users API', () => {
     await prisma.role.deleteMany();
     await prisma.address.deleteMany();
   });
+
+  describe('POST /api/users/login', () => {
+    it('should login an existing user and return a token', async () => {
+      const { user, password } = await createTestUser({
+        email: 'hase@gmail.com',
+        password: 'password123',
+      });
+
+      const response = await request(app)
+        .post('/api/users/login')
+        .send({
+          email: user.email,
+          password,
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toHaveProperty('token');
+    });
+
+    it('should return 401 for invalid email or password', async () => {
+      const invalidLogin = {
+        email: 'invalid@example.com',
+        password: 'wrongpassword',
+      };
+
+      const response = await request(app)
+        .post('/api/users/login')
+        .send(invalidLogin);
+
+      expect(response.status).toBe(401);
+      expect(response.body).toMatchObject({
+        error: 'Invalid email or password',
+      });
+    });
+  });
+
   describe('GET /api/users/pages/:1 unauthorized', () => {
     it("should return 401", async () => {
       const res = await request(app)
@@ -209,15 +253,16 @@ describe('Users API', () => {
       expect(res.status).toBe(401);
     });
   });
+
   describe('GET /api/users/pages/:1 access denied', () => {
     it("should return 403", async () => {
-
       const res = await request(app)
         .get("/api/users/pages/1")
         .set("Authorization", `Bearer ${managerToken}`);
       expect(res.status).toBe(403);
     });
   });
+
   describe('GET /api/users/pages/:1', () => {
     it("should return the first 10 users", async () => {
       const res = await request(app)
@@ -236,16 +281,18 @@ describe('Users API', () => {
       expect(res.body.items[9]).toHaveProperty("status", true);
     });
   });
+
   describe('GET /api/users/pages/:2', () => {
-    it("should return the last 2 users", async () => {
+    it("should return the last 3 users", async () => {
       const res = await request(app)
         .get("/api/users/pages/2")
         .set("Authorization", `Bearer ${adminToken}`);
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty("items");
-      expect(res.body.items).toHaveLength(2);
+      expect(res.body.items).toHaveLength(3);
     });
   });
+
   describe('GET /api/users/pages/:3', () => {
     it("should return an empty list", async () => {
       const res = await request(app)
@@ -256,6 +303,7 @@ describe('Users API', () => {
       expect(res.body.items).toHaveLength(0);
     });
   });
+
   describe('GET /api/users/:id unauthorized', () => {
     it("should return 401", async () => {
       const res = await request(app)
@@ -388,7 +436,8 @@ describe('Users API', () => {
           place: "Brussels",
           street: "Main Street",
           number: "10",
-          postcode: "1000", roleid: 1
+          postcode: "1000",
+          roleid: 1
         });
       expect(res.status).toBe(201);
       expect(res.body).toHaveProperty("id");
@@ -412,6 +461,7 @@ describe('Users API', () => {
         });
       expect(res.status).toBe(400);
     });
+
     it("should return 400 for incomplete input", async () => {
       const res = await request(app)
         .post("/api/users")
@@ -442,6 +492,4 @@ describe('Users API', () => {
       expect(res.status).toBe(400);
     });
   });
-
-
 });
