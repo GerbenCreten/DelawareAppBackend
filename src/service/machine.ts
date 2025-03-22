@@ -1,7 +1,6 @@
 import { prisma } from "../data";
 import ServiceError from "../core/ServiceError";
 import { getLogger } from "../core/logging";
-import { Console } from "console";
 
 function computeUptime(startedAt: Date | null, status: string): string {
   if (status.toLowerCase() === "stopped") return "00:00:00";
@@ -16,7 +15,6 @@ function computeUptime(startedAt: Date | null, status: string): string {
 }
 
 
-// Add this helper function at the top with the other utility functions
 function calculateDaysSinceLastMaintenance(services: any[]): number | null {
   
   if (!services || services.length === 0) {
@@ -53,7 +51,6 @@ export async function getMachinesForUser(
 
     let whereClause: any = { siteId, isDeleted: false };
     if (user.role === "Manager") {
-      // can see all
     } else if (user.role === "Responsible") {
       whereClause.site = { coordinator: user.id };
     } else if (user.role === "Technician") {
@@ -129,7 +126,6 @@ export async function searchMachinesForUser(
     getLogger().info(`Searching machines for site ${siteId} with name ${searchName}`);
     let whereClause: any = { siteId, isDeleted: false, code: { contains: searchName } };
     if (user.role === "Manager") {
-      // can see all
     } else if (user.role === "Responsible") {
       whereClause.site = { coordinator: user.id };
     } else if (user.role === "Technician") {
