@@ -24,7 +24,7 @@ describe('Site API', () => {
     managerAddressId = address.id;
 
     const loginResponse = await request(app)
-      .post('/api/auth/login')
+      .post('/api/users/login')
       .send({ email: manager.email, password });
     managerToken = loginResponse.body.token;
 
@@ -76,7 +76,7 @@ describe('Site API', () => {
         lastname: 'User',
       });
       const techLoginRes = await request(app)
-        .post('/api/auth/login')
+        .post('/api/users/login')
         .send({ email: tech.email, password });
       const techToken = techLoginRes.body.token;
 

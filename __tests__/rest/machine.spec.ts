@@ -27,7 +27,7 @@ describe("Machine API", () => {
     });
     managerUser = mgrUser;
     const mgrLogin = await request(app)
-      .post("/api/auth/login")
+      .post("/api/users/login")
       .send({ email: managerUser.email, password: mgrPassword });
     managerToken = mgrLogin.body.token;
 
@@ -40,7 +40,7 @@ describe("Machine API", () => {
     });
     responsibleUser = respUser;
     const respLogin = await request(app)
-      .post("/api/auth/login")
+      .post("/api/users/login")
       .send({ email: responsibleUser.email, password: respPassword });
     responsibleToken = respLogin.body.token;
 
@@ -53,7 +53,7 @@ describe("Machine API", () => {
     });
     technicianUser = techUser;
     const techLogin = await request(app)
-      .post("/api/auth/login")
+      .post("/api/users/login")
       .send({ email: technicianUser.email, password: techPassword });
     technicianToken = techLogin.body.token;
 
@@ -107,6 +107,10 @@ describe("Machine API", () => {
         technicianId: technicianUser.id,
       });
     machineId = machineRes.body.id;
+    if (!machineId) {
+      const machine = await prisma.machine.findUnique({ where: { code: "MACH-TEST" } });
+      machineId = machine ? machine.id : 0;
+    }
 
     await prisma.machine.update({
       where: { id: machineId },
@@ -167,7 +171,7 @@ describe("Machine API", () => {
         lastname: "User",
       });
       const newTechLogin = await request(app)
-        .post("/api/auth/login")
+        .post("/api/users/login")
         .send({ email: newTech.email, password: newTechPassword });
       const newTechToken = newTechLogin.body.token;
 

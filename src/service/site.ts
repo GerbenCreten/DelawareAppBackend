@@ -328,7 +328,10 @@ export async function softDeleteSite(
   return deleted;
 }
 
-export async function getLocations() {
+export async function getLocations(user: { id: number; role: string }) {
+  if (user.role !== "Manager") {
+    throw ServiceError.forbidden("Only managers can get site locations");
+  }
   try {
     const locations = await prisma.address.findMany({
       select: {
