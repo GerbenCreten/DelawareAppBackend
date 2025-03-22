@@ -4,8 +4,8 @@ import ServiceError from '../core/ServiceError';
 export async function createService(
   user: { id: number; role: string },
   data: {
-    machineId: number;
-    technicianId: number;
+    machineId: number | string; // Accept both number and string for safety
+    technicianId: number | string; // Accept both number and string for safety
     status: string;
     startTime: string;
     endTime: string;
@@ -20,10 +20,22 @@ export async function createService(
       throw ServiceError.forbidden('Only technicians and responsibles can create services');
     }
 
+    // Convert machineId and technicianId to numbers
+    const machineId = Number(data.machineId);
+    const technicianId = Number(data.technicianId);
+
+    if (isNaN(machineId)) {
+      throw ServiceError.validationFailed('Invalid machine ID');
+    }
+
+    if (isNaN(technicianId)) {
+      throw ServiceError.validationFailed('Invalid technician ID');
+    }
+
     // Validate machine exists
     const machine = await prisma.machine.findUnique({
-      where: { id: data.machineId },
-      include: { site: true }
+      where: { id: machineId },
+      include: { site: true },
     });
 
     if (!machine) {
@@ -33,21 +45,21 @@ export async function createService(
     // Create service
     const service = await prisma.service.create({
       data: {
-        machineId: data.machineId,
-        technicianId: data.technicianId,
+        machineId: machineId,
+        technicianId: technicianId,
         status: data.status,
         startTime: data.startTime,
         endTime: data.endTime,
         date: new Date(data.date),
         reason: data.reason,
-        comments: data.comments || null
-      }
+        comments: data.comments || null,
+      },
     });
 
     return service;
   } catch (error) {
+    console.error("Error in createService:", error); // Log the actual error
     if (error instanceof ServiceError) throw error;
-    console.log(error)
     throw ServiceError.internalServerError('Error creating service');
   }
 }

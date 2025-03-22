@@ -7,16 +7,47 @@ import { validateRequest } from "../core/validation";
 import { getLogger } from "../core/logging";
 import multer from "multer";
 
-const upload = multer();
+// Configure multer to filter for PDF files
+const upload = multer({
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === "application/pdf") {
+      cb(null, true);
+    } else {
+      // Pass a custom error message to the callback
+      cb(new multer.MulterError("LIMIT_UNEXPECTED_FILE", "Only PDF files are allowed"));
+    }
+  },
+});
+
 const router = Router();
 
 router.post(
   "/",
-  upload.none(),
-  validateRequest(createServiceSchema),
+  (req, res, next) => {
+    upload.single("report")(req, res, (err) => {
+      if (err instanceof multer.MulterError) {
+        // Handle multer-specific errors
+        if (err.code === "LIMIT_UNEXPECTED_FILE") {
+          return res.status(400).json({ message: err.message });
+        }
+      } else if (err) {
+        // Handle other errors
+        return res.status(400).json({ message: "Only PDF files are allowed" });
+      }
+      next();
+    });
+  },
+  validateRequest(createServiceSchema), // Validate the request body
   asyncHandler(async (req: Request, res: Response) => {
     const user = (req as any).user;
+
     try {
+      // Check if a file was uploaded
+      if (!req.file) {
+        return res.status(400).json({ message: "A PDF file is required" });
+      }
+
+      // Proceed with creating the service
       const service = await serviceService.createService(user, req.body);
       return res.status(201).json(service);
     } catch (err: any) {
