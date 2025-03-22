@@ -78,7 +78,6 @@ export async function createService(
 
     return service;
   } catch (error) {
-    console.error("Error in createService:", error); // Log the actual error
     if (error instanceof ServiceError) throw error;
     throw ServiceError.internalServerError('Error creating service');
   }
@@ -102,12 +101,26 @@ export async function getServiceById(serviceId: number) {
 
 export async function updateService(serviceId: number, serviceData: any) {
   try {
+
     const existingService = await prisma.service.findUnique({
       where: { id: serviceId },
     });
 
+
     if (!existingService) {
       throw ServiceError.notFound('Service not found');
+    }
+
+    if (!serviceData || typeof serviceData !== 'object') {
+      throw ServiceError.validationFailed('Invalid service data');
+    }
+
+    // Convert `date` to a JavaScript Date object if it exists
+    if (serviceData.date) {
+      serviceData.date = new Date(serviceData.date);
+      if (isNaN(serviceData.date.getTime())) {
+        throw ServiceError.validationFailed('Invalid date format');
+      }
     }
 
     const updatedService = await prisma.service.update({
@@ -117,6 +130,7 @@ export async function updateService(serviceId: number, serviceData: any) {
 
     return updatedService;
   } catch (error) {
+    if (error instanceof ServiceError) throw error;
     throw ServiceError.internalServerError('Error updating service');
   }
 }
