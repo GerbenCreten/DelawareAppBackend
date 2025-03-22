@@ -1,6 +1,26 @@
 import { prisma } from '../data';
 import ServiceError from '../core/ServiceError';
 
+export async function getServicesByMachineId(machineId: number) {
+  try {
+    const services = await prisma.service.findMany({
+      where: { machineId },
+      orderBy: { date: 'desc' },
+    });
+
+    const nextService = services.find(service => service.status === 'Planned');
+    const lastService = services.find(service => service.status === 'Completed');
+
+    return {
+      nextService,
+      lastService,
+      allServices: services,
+    };
+  } catch (error) {
+    throw ServiceError.internalServerError('Error fetching services for the machine');
+  }
+}
+
 export async function createService(
   user: { id: number; role: string },
   data: {

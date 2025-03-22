@@ -21,6 +21,26 @@ const upload = multer({
 
 const router = Router();
 
+router.get(
+  '/',
+  asyncHandler(async (req: Request, res: Response) => {
+    const machineId = Number(req.query.machineId);
+    if (!machineId) {
+      return res.status(400).json({ message: 'Machine ID is required' });
+    }
+
+    try {
+      const services = await serviceService.getServicesByMachineId(machineId);
+      return res.json(services);
+    } catch (err: any) {
+      if (err instanceof ServiceError) {
+        return res.status(400).json({ message: err.message });
+      }
+      return res.status(500).json({ message: 'Internal Server Error' });
+    }
+  })
+);
+
 router.post(
   "/",
   (req, res, next) => {
