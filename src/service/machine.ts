@@ -16,7 +16,6 @@ function computeUptime(startedAt: Date | null, status: string): string {
 
 // Add this helper function at the top with the other utility functions
 function calculateDaysSinceLastMaintenance(services: any[]): number | null {
-  
   if (!services || services.length === 0) {
     return null;
   }
@@ -24,15 +23,14 @@ function calculateDaysSinceLastMaintenance(services: any[]): number | null {
   const completedServices = services.filter(s => s.status === 'Completed');
   
   const lastService = completedServices
-    .sort((a, b) => new Date(b.end).getTime() - new Date(a.end).getTime())[0];
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
   
-  
-  if (!lastService || !lastService.end) {
+  if (!lastService) {
     return null;
   }
   
   const now = new Date();
-  const lastServiceDate = new Date(lastService.end);
+  const lastServiceDate = new Date(lastService.date);
   const diffTime = Math.abs(now.getTime() - lastServiceDate.getTime());
   const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   
@@ -119,7 +117,11 @@ export async function getMachineById (
     const machine = await prisma.machine.findUnique({
       where: { id: machineId },
       include: {
-        site: { select: { id: true, name: true, coordinator: true } },
+        site: { 
+          include: { 
+            address: true 
+          } 
+        },
         location: true,
         technician: {
           select: {
@@ -139,11 +141,14 @@ export async function getMachineById (
         },
         services: {
           select: {
-            end: true,
+            id: true,
             status: true,
+            date: true,
+            startTime: true,
+            endTime: true,
           },
           orderBy: {
-            end: 'desc',
+            date: 'desc',
           },
         },
       },
