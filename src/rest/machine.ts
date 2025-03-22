@@ -8,6 +8,7 @@ import {
   createMachineSchema,
   updateMachineSchema,
   updateMachineStatusSchema,
+  machineSearchSchema,
 } from "../validation/machine";
 import { validateRequest } from "../core/validation";
 import { getLogger } from "../core/logging";
@@ -33,6 +34,34 @@ router.get(
     }
   })
 );
+
+router.get(
+  "/search",
+  validateRequest({ query: machineSearchSchema }),
+  asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    const siteId = Number(req.query.siteId);
+    const searchName = req.query.name ? String(req.query.name).trim() : "";
+    const page = Number(req.query.page) || 1;
+    const queryOrder = req.query.orderDirection ? String(req.query.orderDirection).trim().toLowerCase() : "";
+    const orderDirection = (queryOrder === "desc") ? "desc" : "asc";
+    const rawOrderBy = req.query.orderBy ? String(req.query.orderBy).trim().toLowerCase() : "none";
+    const orderBy = rawOrderBy === "code" || rawOrderBy === "technician" ? rawOrderBy : "none";
+
+    try {
+      const { items, totalPages } = await machineService.searchMachinesForUser(user, siteId, searchName, page, orderBy, orderDirection);
+      return res.json({ items, totalPages });
+    } catch (err: any) {
+      if (err instanceof ServiceError) {
+        if (err.isForbidden) return res.status(403).json({ message: err.message });
+        if (err.isNotFound) return res.status(404).json({ message: err.message });
+      }
+      getLogger().error("Error while getting machines: ", err);
+      return res.status(500).json({ message: "Internal Server Error" });
+    }
+  })
+);
+
 
 router.get(
   "/locations",
@@ -74,6 +103,8 @@ router.get(
     }
   })
 );
+
+
 
 router.post(
   "/",

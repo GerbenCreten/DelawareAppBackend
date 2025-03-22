@@ -7,6 +7,14 @@ export const machineIdSchema = Joi.object({
 export const machineQuerySchema = Joi.object({
   siteId: Joi.number().integer().positive().required(),
 });
+export const machineSearchSchema = Joi.object({
+  siteId: Joi.number().integer().positive().required(),
+  name: Joi.string().optional().default(""),
+  page: Joi.number().integer().positive().default(1).optional(),
+  orderDirection: Joi.string().valid("asc", "desc").optional(),
+  orderBy: Joi.string().valid("code", "technician").optional(),
+});
+
 
 export const createMachineSchema = Joi.object({
   code: Joi.string().required(),
