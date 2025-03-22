@@ -136,6 +136,16 @@ describe("Machine API", () => {
       expect(machine.uptime).not.toEqual("00:00:00");
     });
   });
+  describe("GET /api/machines/search?page=1 should have 1 item", () => {
+    it("should return an empty list ", async () => {
+      const res = await request(app)
+        .get(`/api/machines/search?siteId=${siteId}&page=1`)
+        .set("Authorization", `Bearer ${responsibleToken}`);
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveProperty("items");
+      expect(res.body.items).toHaveLength(1);
+    });
+  });
 
   describe("GET /api/machines/:id", () => {
     it("should return detailed info for an accessible machine", async () => {
