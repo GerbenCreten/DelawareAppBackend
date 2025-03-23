@@ -101,6 +101,7 @@ model Service {
   date         DateTime
   reason       String
   comments     String?
+  reportFile   Bytes?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
