@@ -105,12 +105,32 @@ router.post(
 
 router.put(
   "/:id",
+  (req, res, next) => {
+    upload.single("report")(req, res, (err) => {
+      if (err instanceof multer.MulterError) {
+        // Handle multer-specific errors
+        if (err.code === "LIMIT_UNEXPECTED_FILE") {
+          return res.status(400).json({ message: err.message });
+        }
+      } else if (err) {
+        // Handle other errors
+        return res.status(400).json({ message: "Only PDF files are allowed" });
+      }
+      next();
+    });
+  },
   validateRequest({ params: idSchema, body: updateServiceSchema }),
   asyncHandler(async (req: Request, res: Response) => {
     const serviceId = Number(req.params.id);
     const serviceData = req.body;
 
     try {
+      // Check if a file was uploaded
+      if (req.file) {
+        // You can handle the uploaded file here if needed
+        serviceData.reportFile = req.file; // Example: attach the file to serviceData
+      }
+
       const updatedService = await serviceService.updateService(serviceId, serviceData);
       return res.json(updatedService);
     } catch (err: any) {
