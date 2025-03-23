@@ -68,50 +68,31 @@ router.post(
   "/",
   (req, res, next) => {
     upload.single("report")(req, res, (err) => {
-      if (err instanceof multer.MulterError) {
-        if (err.code === "LIMIT_UNEXPECTED_FILE") {
-          return res.status(400).json({ message: err.message });
-        }
-      } else if (err) {
-        return res.status(400).json({ message: "Only PDF files are allowed" });
+      if (err) {
+        console.error("File upload error:", err);
+        return res.status(400).json({ message: "File upload failed" });
       }
-
-      // Debugging: Log the uploaded file
-      console.log("Uploaded file:", req.file);
-
+      console.log("Uploaded file:", req.file); // Debugging
       next();
     });
   },
   asyncHandler(async (req: Request, res: Response) => {
-    const user = (req as any).user;
-
     try {
       if (!req.file) {
         return res.status(400).json({ message: "A PDF file is required" });
       }
 
-      console.log("Request Body:", req.body);
-      console.log("Uploaded File:", req.file);
-
       const serviceData = {
         ...req.body,
-        machineId: Number(req.body.machineId),
-        technicianId: Number(req.body.technicianId),
-        date: new Date(req.body.date),
-        startTime: req.body.startTime,
-        endTime: req.body.endTime,
-        reason: req.body.reason,
-        comments: req.body.comments || null,
-        reportFile: req.file.buffer, // Pass the binary data
+        reportFile: req.file.buffer, // Ensure this is not null
       };
 
-      // Debugging: Log the serviceData object
-      console.log("Service Data:", serviceData);
+      console.log("Service Data:", serviceData); // Debugging
 
-      const service = await serviceService.createService(user, serviceData);
+      const service = await serviceService.createService((req as any).user, serviceData);
       return res.status(201).json(service);
     } catch (err: any) {
-      getLogger().error("Error while creating service: ", err);
+      console.error("Error while creating service:", err);
       return res.status(500).json({ message: "Internal Server Error" });
     }
   })
@@ -135,38 +116,41 @@ router.put(
   asyncHandler(async (req: Request, res: Response) => {
     const serviceId = Number(req.params.id);
 
-    const serviceData = {
-    ...req.body,
-    machineId: Number(req.body.machineId),
-    technicianId: Number(req.body.technicianId),
-    date: new Date(req.body.date),
-    startTime: req.body.startTime,
-    endTime: req.body.endTime,
-    reason: req.body.reason,
-    comments: req.body.comments || null,
-    reportFile: req.file ? req.file.buffer : null, // Add the file buffer if uploaded
-  };
+    try {
+      // Fetch the existing service to get the current reportFile
+      const existingService = await serviceService.getServiceById(serviceId);
 
-  // Debugging: Log the serviceData object
-  console.log("Service Data:", serviceData);
+      if (!existingService) {
+        return res.status(404).json({ message: "Service not found" });
+      }
 
-  try {
-  const updatedService = await prisma.service.update({
-    where: { id: serviceId },
-    data: {
-      ...serviceData,
-      reportFile: req.file ? req.file.buffer : null, // Pass the file buffer directly
-    },
-  });
+      // Prepare the updated service data
+      const serviceData = {
+        ...req.body,
+        machineId: Number(req.body.machineId),
+        technicianId: Number(req.body.technicianId),
+        date: new Date(req.body.date),
+        startTime: req.body.startTime,
+        endTime: req.body.endTime,
+        reason: req.body.reason,
+        comments: req.body.comments || null,
+        reportFile: req.file ? req.file.buffer : existingService.reportFile, // Keep the existing file if no new file is uploaded
+      };
 
-  // Debugging: Log the updated service
-  console.log("Updated Service:", updatedService);
+      // Debugging: Log the serviceData object
+      console.log("Service Data:", serviceData);
 
-  return res.json(updatedService);
-} catch (err: any) {
-  getLogger().error("Error while updating service: ", err);
-  return res.status(500).json({ message: "Internal Server Error" });
-}
+      // Update the service in the database
+      const updatedService = await serviceService.updateService(serviceId, serviceData);
+
+      // Debugging: Log the updated service
+      console.log("Updated Service:", updatedService);
+
+      return res.json(updatedService);
+    } catch (err: any) {
+      getLogger().error("Error while updating service: ", err);
+      return res.status(500).json({ message: "Internal Server Error" });
+    }
   })
 );
 
