@@ -64,24 +64,23 @@ router.get(
   })
 );
 
-// POST route
 router.post(
   "/",
   (req, res, next) => {
     upload.single("report")(req, res, (err) => {
-  if (err instanceof multer.MulterError) {
-    if (err.code === "LIMIT_UNEXPECTED_FILE") {
-      return res.status(400).json({ message: err.message });
-    }
-  } else if (err) {
-    return res.status(400).json({ message: "Only PDF files are allowed" });
-  }
+      if (err instanceof multer.MulterError) {
+        if (err.code === "LIMIT_UNEXPECTED_FILE") {
+          return res.status(400).json({ message: err.message });
+        }
+      } else if (err) {
+        return res.status(400).json({ message: "Only PDF files are allowed" });
+      }
 
-  // Debugging: Log the uploaded file
-  console.log("Uploaded file:", req.file);
+      // Debugging: Log the uploaded file
+      console.log("Uploaded file:", req.file);
 
-  next();
-});
+      next();
+    });
   },
   asyncHandler(async (req: Request, res: Response) => {
     const user = (req as any).user;
@@ -96,8 +95,18 @@ router.post(
 
       const serviceData = {
         ...req.body,
-        reportFile: req.file.buffer, // Save the binary data
+        machineId: Number(req.body.machineId),
+        technicianId: Number(req.body.technicianId),
+        date: new Date(req.body.date),
+        startTime: req.body.startTime,
+        endTime: req.body.endTime,
+        reason: req.body.reason,
+        comments: req.body.comments || null,
+        reportFile: req.file.buffer, // Pass the binary data
       };
+
+      // Debugging: Log the serviceData object
+      console.log("Service Data:", serviceData);
 
       const service = await serviceService.createService(user, serviceData);
       return res.status(201).json(service);

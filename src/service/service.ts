@@ -25,14 +25,15 @@ export async function getServicesByMachineId(machineId: number) {
 export async function createService(
   user: { id: number; role: string },
   data: {
-    machineId: number | string; // Accept both number and string for safety
-    technicianId: number | string; // Accept both number and string for safety
+    machineId: number | string;
+    technicianId: number | string;
     status: string;
     startTime: string;
     endTime: string;
     date: string;
     reason: string;
     comments?: string;
+    reportFile?: Buffer; // Include the reportFile field
   }
 ) {
   try {
@@ -74,11 +75,13 @@ export async function createService(
         date: new Date(data.date),
         reason: data.reason,
         comments: data.comments || null,
+        reportFile: data.reportFile || null, // Save the reportFile if provided
       },
     });
 
     return service;
   } catch (error) {
+    getLogger().error('Error while creating service:', error);
     if (error instanceof ServiceError) throw error;
     throw ServiceError.internalServerError('Error creating service');
   }
