@@ -1,5 +1,6 @@
 import { prisma } from '../data';
 import ServiceError from '../core/ServiceError';
+import { getLogger } from '../core/logging';
 
 export async function getServicesByMachineId(machineId: number) {
   try {
@@ -99,38 +100,28 @@ export async function getServiceById(serviceId: number) {
   }
 }
 
-export async function updateService(serviceId: number, serviceData: any) {
+export async function updateService(serviceId: number, data: any) {
   try {
-
-    const existingService = await prisma.service.findUnique({
-      where: { id: serviceId },
-    });
-
-
+    const existingService = await prisma.service.findUnique({ where: { id: serviceId } });
     if (!existingService) {
-      throw ServiceError.notFound('Service not found');
+      throw ServiceError.notFound(`Service with ID ${serviceId} not found`);
     }
 
-    if (!serviceData || typeof serviceData !== 'object') {
-      throw ServiceError.validationFailed('Invalid service data');
-    }
-
-    // Convert `date` to a JavaScript Date object if it exists
-    if (serviceData.date) {
-      serviceData.date = new Date(serviceData.date);
-      if (isNaN(serviceData.date.getTime())) {
-        throw ServiceError.validationFailed('Invalid date format');
-      }
+    // If a report file is provided, save it
+    if (data.reportFile) {
+      // Save the binary file to the database or file system
+      // Example: Save to the database
+      data.reportFile = Buffer.from(data.reportFile);
     }
 
     const updatedService = await prisma.service.update({
       where: { id: serviceId },
-      data: serviceData,
+      data,
     });
 
     return updatedService;
   } catch (error) {
-    if (error instanceof ServiceError) throw error;
-    throw ServiceError.internalServerError('Error updating service');
+    getLogger().error("Error while updating service: ", error);
+    throw ServiceError.internalServerError("Error updating service");
   }
 }

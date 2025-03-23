@@ -100,7 +100,6 @@ router.post(
   })
 );
 
-// PUT route
 router.put(
   "/:id",
   (req, res, next) => {
@@ -121,12 +120,10 @@ router.put(
     const serviceData = req.body;
 
     try {
+      // If a file is uploaded, add it to the service data
       if (req.file) {
         serviceData.reportFile = req.file.buffer; // Save the binary data
       }
-
-      console.log("Request Body:", req.body);
-      console.log("Uploaded File:", req.file);
 
       const updatedService = await serviceService.updateService(serviceId, serviceData);
       return res.json(updatedService);
