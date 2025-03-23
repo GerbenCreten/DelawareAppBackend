@@ -9,8 +9,10 @@ import multer from "multer";
 import { idSchema, updateServiceSchema } from "../validation/service";
 import path from "path";
 import fs from "fs";
+import { prisma } from "../data";
 
 const upload = multer({
+  // limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB limit
   fileFilter: (req, file, cb) => {
     if (file.mimetype === "application/pdf") {
       cb(null, true);
@@ -67,13 +69,19 @@ router.post(
   "/",
   (req, res, next) => {
     upload.single("report")(req, res, (err) => {
-      if (err instanceof multer.MulterError) {
-        return res.status(400).json({ message: err.message });
-      } else if (err) {
-        return res.status(400).json({ message: "Only PDF files are allowed" });
-      }
-      next();
-    });
+  if (err instanceof multer.MulterError) {
+    if (err.code === "LIMIT_UNEXPECTED_FILE") {
+      return res.status(400).json({ message: err.message });
+    }
+  } else if (err) {
+    return res.status(400).json({ message: "Only PDF files are allowed" });
+  }
+
+  // Debugging: Log the uploaded file
+  console.log("Uploaded file:", req.file);
+
+  next();
+});
   },
   asyncHandler(async (req: Request, res: Response) => {
     const user = (req as any).user;
@@ -114,23 +122,42 @@ router.put(
       next();
     });
   },
-  validateRequest({ params: idSchema, body: updateServiceSchema }),
+  validateRequest({ params: idSchema }), // Validate only params here
   asyncHandler(async (req: Request, res: Response) => {
     const serviceId = Number(req.params.id);
-    const serviceData = req.body;
 
-    try {
-      // If a file is uploaded, add it to the service data
-      if (req.file) {
-        serviceData.reportFile = req.file.buffer; // Save the binary data
-      }
+    const serviceData = {
+    ...req.body,
+    machineId: Number(req.body.machineId),
+    technicianId: Number(req.body.technicianId),
+    date: new Date(req.body.date),
+    startTime: req.body.startTime,
+    endTime: req.body.endTime,
+    reason: req.body.reason,
+    comments: req.body.comments || null,
+    reportFile: req.file ? req.file.buffer : null, // Add the file buffer if uploaded
+  };
 
-      const updatedService = await serviceService.updateService(serviceId, serviceData);
-      return res.json(updatedService);
-    } catch (err: any) {
-      getLogger().error("Error while updating service: ", err);
-      return res.status(500).json({ message: "Internal Server Error" });
-    }
+  // Debugging: Log the serviceData object
+  console.log("Service Data:", serviceData);
+
+  try {
+  const updatedService = await prisma.service.update({
+    where: { id: serviceId },
+    data: {
+      ...serviceData,
+      reportFile: req.file ? req.file.buffer : null, // Pass the file buffer directly
+    },
+  });
+
+  // Debugging: Log the updated service
+  console.log("Updated Service:", updatedService);
+
+  return res.json(updatedService);
+} catch (err: any) {
+  getLogger().error("Error while updating service: ", err);
+  return res.status(500).json({ message: "Internal Server Error" });
+}
   })
 );
 

@@ -107,16 +107,18 @@ export async function updateService(serviceId: number, data: any) {
       throw ServiceError.notFound(`Service with ID ${serviceId} not found`);
     }
 
-    // If a report file is provided, save it
-    if (data.reportFile) {
-      // Save the binary file to the database or file system
-      // Example: Save to the database
-      data.reportFile = Buffer.from(data.reportFile);
-    }
+    // If a report file is provided, update it; otherwise, keep the existing file
+    const updatedData = {
+      ...data,
+      reportFile: data.reportFile !== null ? data.reportFile : existingService.reportFile,
+    };
+
+    // Debugging: Log the updatedData object
+    console.log("Updated Data:", updatedData);
 
     const updatedService = await prisma.service.update({
       where: { id: serviceId },
-      data,
+      data: updatedData,
     });
 
     return updatedService;
