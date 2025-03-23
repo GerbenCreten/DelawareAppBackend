@@ -196,31 +196,31 @@ router.get(
   })
 );
 
-router.get(
-  "/report/:id",
-  asyncHandler(async (req: Request, res: Response) => {
-    const serviceId = Number(req.params.id);
+// router.get(
+//   "/report/:id",
+//   asyncHandler(async (req: Request, res: Response) => {
+//     const serviceId = Number(req.params.id);
 
-    try {
-      // Fetch the service by ID
-      const service = await serviceService.getServiceById(serviceId);
+//     try {
+//       // Fetch the service by ID
+//       const service = await serviceService.getServiceById(serviceId);
 
-      // Check if the service or report file exists
-      if (!service || !service.reportFile) {
-        return res.status(404).json({ message: "Report file not found" });
-      }
+//       // Check if the service or report file exists
+//       if (!service || !service.reportFile) {
+//         return res.status(404).json({ message: "Report file not found" });
+//       }
 
-      // Set the response headers for a PDF file
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `inline; filename="report-${serviceId}.pdf"`);
+//       // Set the response headers for a PDF file
+//       res.setHeader("Content-Type", "application/pdf");
+//       res.setHeader("Content-Disposition", `attachment; filename="report-${serviceId}.pdf"`);
 
-      // Send the binary data as a PDF file
-      res.send(service.reportFile);
-    } catch (err: any) {
-      getLogger().error("Error while fetching report file: ", err);
-      return res.status(500).json({ message: "Internal Server Error" });
-    }
-  })
-);
+//       // Send the binary data as a PDF file
+//       res.send(service.reportFile);
+//     } catch (err: any) {
+//       getLogger().error("Error while fetching report file: ", err);
+//       return res.status(500).json({ message: "Internal Server Error" });
+//     }
+//   })
+// );
 
 export default router;
