@@ -10,19 +10,27 @@ export async function getUnitsProducedPerMachine(
     const siteExists = await prisma.site.findUnique({ where: { id: siteId } });
     if (!siteExists) {
       throw ServiceError.notFound("Site not found");
-    } 
+    }
     let whereClause: any = {
       siteId,
     };
+    if (user.role === "Manager") {
+    } else {
+      throw ServiceError.unauthorized("Unauthorized role");
+    }
 
-    const result = await prisma.kpi.findMany({
+    const dailyIndicators = await prisma.dailyIndicators.findMany({
       where: {
-        type: "unitsProducedPerMachine",
+        machine: {
+          siteId: siteId,
+        }
       },
     });
-    return result;
+
+   
+    return dailyIndicators;
   } catch (error) {
-    logger.error(error);
-    throw new ServiceError("Failed to get units produced per machine");
+    if (error instanceof ServiceError) throw error;
+    throw ServiceError.internalServerError("Error fetching machines");
   }
 }
