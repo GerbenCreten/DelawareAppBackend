@@ -21,11 +21,19 @@ export async function getUnitsProducedPerMachine(
     } else {
       throw ServiceError.unauthorized("Unauthorized role");
     }
-    getLogger().info("Fetching machines"  + siteId);
+    
+    // Calculate date 7 days ago
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    
+    getLogger().info("Fetching machines from last 7 days for site " + siteId);
     const dailyIndicators = await prisma.dailyIndicators.findMany({
       where: {
         machine: {
           siteId: siteId,
+        },
+        date: {
+          gte: sevenDaysAgo
         }
       },
       include: {
