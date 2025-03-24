@@ -1,5 +1,6 @@
 import { prisma } from "../data";
 import ServiceError from "../core/ServiceError";
+import { getLogger } from "../core/logging";
 
 function computeUptime(startedAt: Date | null, status: string): string {
   if (status.toLowerCase() === "stopped") return "00:00:00";
@@ -14,7 +15,6 @@ function computeUptime(startedAt: Date | null, status: string): string {
 }
 
 
-// Add this helper function at the top with the other utility functions
 function calculateDaysSinceLastMaintenance(services: any[]): number | null {
   if (!services || services.length === 0) {
     return null;
@@ -49,7 +49,6 @@ export async function getMachinesForUser(
 
     let whereClause: any = { siteId, isDeleted: false };
     if (user.role === "Manager") {
-      // can see all
     } else if (user.role === "Responsible") {
       whereClause.site = { coordinator: user.id };
     } else if (user.role === "Technician") {
@@ -108,6 +107,96 @@ export async function getMachinesForUser(
   }
 }
 
+export async function searchMachinesForUser(
+  user: { id: number; role: string },
+  siteId: number,
+  searchName: string,
+  page: number,
+  orderBy: string,
+  orderDirection: string
+) {
+  try {
+    getLogger().info('order by ' + orderBy + ' ' + orderDirection);
+    const siteExists = await prisma.site.findUnique({ where: { id: siteId } });
+    if (!siteExists) {
+      throw ServiceError.notFound("Site not found");
+    }
+    getLogger().info(`Searching machines for site ${siteId} with name ${searchName}`);
+    let whereClause: any = { siteId, isDeleted: false, code: { contains: searchName } };
+    if (user.role === "Manager") {
+    } else if (user.role === "Responsible") {
+      whereClause.site = { coordinator: user.id };
+    } else if (user.role === "Technician") {
+      whereClause.services = { some: { technicianId: user.id } };
+    } else {
+      throw ServiceError.unauthorized("Unauthorized role");
+    }
+
+    const totalMachines = await prisma.machine.count({ where: whereClause });
+    const totalPages = Math.ceil(totalMachines / 10);
+
+    const machines = await prisma.machine.findMany({
+      where: whereClause,
+      skip: (page - 1) * 10,
+      take: 10,
+      orderBy: orderBy !== "none" ? {
+        ...(orderBy === "technician" ? {
+          technician: {
+            firstname: orderDirection as 'asc' | 'desc',
+          }
+        } : orderBy === "code" ? { code: orderDirection as 'asc' | 'desc' }
+        : { [orderBy]: orderDirection as 'asc' | 'desc' })
+      } : undefined,
+      include: {
+        site: {
+          select: {
+            address: { select: { place: true } },
+          },
+        },
+        location: true,
+        technician: {
+          select: {
+            id: true,
+            firstname: true,
+            lastname: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    return {
+      items: machines.map((m) => ({
+        id: m.id,
+        code: m.code,
+        location: m.location
+          ? {
+              building: m.location.building,
+              floor: m.location.floor,
+              room: m.location.room,
+              spot: m.location.spot,
+              place: m.site.address.place,
+            }
+          : null,
+        status: m.status,
+        technician: m.technician
+          ? {
+              id: m.technician.id,
+              firstname: m.technician.firstname,
+              lastname: m.technician.lastname,
+              email: m.technician.email,
+            }
+          : null,
+        uptime: computeUptime(m.startedAt, m.status),
+        productionStatus: m.productionStatus,
+      })),
+      totalPages,
+    };
+  } catch (error) {
+    if (error instanceof ServiceError) throw error;
+    throw ServiceError.internalServerError("Error fetching machines");
+  }
+}
 
 export async function getMachineById(
   user: { id: number; role: string },
