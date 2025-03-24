@@ -45,8 +45,8 @@ model User {
   roleId          Int
   role            Role     @relation(fields: [roleId], references: [id])
   sites           Site[]   @relation("Coordinator")
-  uptimesStarted  Uptime[] @relation("UptimeStartedBy") 
-  uptimesEnded    Uptime[] @relation("UptimeEndedBy")   
+  /* uptimesStarted  Uptime[] @relation("UptimeStartedBy") 
+  uptimesEnded    Uptime[] @relation("UptimeEndedBy")    */
   services        Service[]
   machines        Machine[] @relation("TechnicianMachines")
   machinesStarted Machine[] @relation("MachineStartedBy")
@@ -76,7 +76,8 @@ model Machine {
   startedAt        DateTime?  
   startedById      Int?       
   startedBy        User?      @relation("MachineStartedBy", fields: [startedById], references: [id])
-  uptimes          Uptime[]
+  //uptimes          Uptime[]
+  dailyIndicators  DailyIndicators[]
   services         Service[]
 }
 
@@ -105,7 +106,7 @@ model Service {
   machine        Machine  @relation(fields: [machineId], references: [id])
 }
 
-model Uptime {
+/* model Uptime {
   id             Int      @id @default(autoincrement())
   startedAt      DateTime
   startedBy      Int
@@ -116,13 +117,13 @@ model Uptime {
   machineId      Int
   machine        Machine  @relation(fields: [machineId], references: [id])
   dailyIndicators DailyIndicators[]
-}
+} */
 
 model DailyIndicators {
   id            Int     @id @default(autoincrement())
   date          DateTime
-  uptimeId      Int
-  uptime        Uptime  @relation(fields: [uptimeId], references: [id])
   unitsProduced Int
   scrapProduced Int
+  machineId    Int
+  machine     Machine @relation(fields: [machineId], references: [id])
 }
