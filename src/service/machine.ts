@@ -109,7 +109,7 @@ export async function getMachinesForUser(
 }
 
 
-export async function getMachineById (
+export async function getMachineById(
   user: { id: number; role: string },
   machineId: number
 ) {
@@ -117,10 +117,10 @@ export async function getMachineById (
     const machine = await prisma.machine.findUnique({
       where: { id: machineId },
       include: {
-        site: { 
-          include: { 
-            address: true 
-          } 
+        site: {
+          include: {
+            address: true,
+          },
         },
         location: true,
         technician: {
@@ -146,9 +146,12 @@ export async function getMachineById (
             date: true,
             startTime: true,
             endTime: true,
+            reason: true,
+            comments: true,
+            reportFile: true,
           },
           orderBy: {
-            date: 'desc',
+            date: "desc",
           },
         },
       },
@@ -158,7 +161,9 @@ export async function getMachineById (
       throw ServiceError.notFound("Machine not found");
     }
 
+    // Role-based access control
     if (user.role === "Manager") {
+      // Managers can access all machines
     } else if (user.role === "Responsible") {
       if (machine.site.coordinator !== user.id) {
         throw ServiceError.forbidden("You do not have access to this machine");
@@ -174,9 +179,28 @@ export async function getMachineById (
       throw ServiceError.unauthorized("Unauthorized role");
     }
 
-    const daysSinceLastMaintenance = calculateDaysSinceLastMaintenance(machine.services);
+    // Calculate last and next services
+    const completedServices = machine.services.filter(
+      (s) => s.status === "Completed"
+    );
+    const upcomingServices = machine.services.filter(
+      (s) => new Date(s.date) > new Date()
+    );
 
-    return {
+    const lastService = completedServices.length
+      ? completedServices.sort(
+          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+        )[0]
+      : null;
+
+    const nextService = upcomingServices.length
+      ? upcomingServices.sort(
+          (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+        )[0]
+      : null;
+
+    // Build the response object
+    const response: any = {
       id: machine.id,
       code: machine.code,
       status: machine.status,
@@ -192,12 +216,14 @@ export async function getMachineById (
             spot: machine.location.spot,
           }
         : null,
-      technician: {
-        id: machine.technician.id,
-        firstname: machine.technician.firstname,
-        lastname: machine.technician.lastname,
-        email: machine.technician.email,
-      },
+      technician: machine.technician
+        ? {
+            id: machine.technician.id,
+            firstname: machine.technician.firstname,
+            lastname: machine.technician.lastname,
+            email: machine.technician.email,
+          }
+        : null,
       startedAt: machine.startedAt,
       uptime: computeUptime(machine.startedAt, machine.status),
       startedBy: machine.startedBy
@@ -208,15 +234,42 @@ export async function getMachineById (
             email: machine.startedBy.email,
           }
         : null,
-      daysSinceLastMaintenance: daysSinceLastMaintenance,
+      daysSinceLastMaintenance: calculateDaysSinceLastMaintenance(
+        machine.services
+      ),
+      lastService: lastService
+        ? {
+            id: lastService.id,
+            date: lastService.date,
+            startTime: lastService.startTime,
+            endTime: lastService.endTime,
+            reason: lastService.reason,
+            comments: lastService.comments,
+            reportFile: lastService.reportFile,
+          }
+        : null,
     };
+
+    // Only include nextService if it exists
+    if (nextService) {
+      response.nextService = {
+        id: nextService.id,
+        date: nextService.date,
+        startTime: nextService.startTime,
+        endTime: nextService.endTime,
+        reason: nextService.reason,
+        comments: nextService.comments,
+        reportFile: nextService.reportFile,
+      };
+    }
+
+    // Do not include allServices in the response
+    return response;
   } catch (error) {
     if (error instanceof ServiceError) throw error;
     throw ServiceError.internalServerError("Error fetching machine details");
   }
 }
-
-
 
 export async function createMachine(
   user: { id: number; role: string },
