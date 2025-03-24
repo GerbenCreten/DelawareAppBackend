@@ -8,7 +8,67 @@ import { getLogger } from '../core/logging';
 
 const router = Router();
 
+/**
+ * @swagger
+ * tags:
+ *   - name: Sites
+ *     description: API endpoints for managing sites
+ */
 
+/**
+ * @swagger
+ * /sites:
+ *   get:
+ *     summary: Retrieve sites available for the authenticated user
+ *     tags:
+ *       - Sites
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: A list of sites.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 items:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: number
+ *                         example: 1
+ *                       name:
+ *                         type: string
+ *                         example: "Main Site"
+ *                       location:
+ *                         type: string
+ *                         description: Derived from the place field of the site's address.
+ *                         example: "Brussels"
+ *                       addressId:
+ *                         type: number
+ *                         example: 3
+ *                       coordinator:
+ *                         type: number
+ *                         example: 10
+ *                       responsible:
+ *                         type: string
+ *                         description: Concatenation of the coordinator user's firstname and lastname.
+ *                         example: "John Doe"
+ *                       machineCount:
+ *                         type: number
+ *                         example: 5
+ *       400:
+ *         description: Bad request.
+ *       403:
+ *         description: Forbidden.
+ *       404:
+ *         description: Not found.
+ *       500:
+ *         description: Internal server error.
+ */
 router.get(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
@@ -28,12 +88,47 @@ router.get(
   })
 );
 
-
+/**
+ * @swagger
+ * /sites/locations:
+ *   get:
+ *     summary: Retrieve a list of available locations (Managers only)
+ *     tags:
+ *       - Sites
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: A list of locations.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 items:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: number
+ *                         example: 2
+ *                       place:
+ *                         type: string
+ *                         example: "Antwerp"
+ *       400:
+ *         description: Bad request.
+ *       403:
+ *         description: Forbidden. Only managers can access this endpoint.
+ *       500:
+ *         description: Internal server error.
+ */
 router.get(
   "/locations",
   asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
     try {
-      const locations = await siteService.getLocations();
+      const locations = await siteService.getLocations(user);
       return res.json({ items: locations });
     } catch (err: any) {
       if (err instanceof ServiceError) {
@@ -45,9 +140,95 @@ router.get(
   })
 );
 
-
-
-
+/**
+ * @swagger
+ * /sites/{id}:
+ *   get:
+ *     summary: Retrieve a specific site by ID
+ *     tags:
+ *       - Sites
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         description: The site ID.
+ *         required: true
+ *         schema:
+ *           type: number
+ *           example: 1
+ *     responses:
+ *       200:
+ *         description: Site details.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: number
+ *                   example: 1
+ *                 name:
+ *                   type: string
+ *                   example: "Main Site"
+ *                 location:
+ *                   type: string
+ *                   description: Derived from the site's address place.
+ *                   example: "Brussels"
+ *                 addressId:
+ *                   type: number
+ *                   example: 3
+ *                 coordinator:
+ *                   type: number
+ *                   example: 10
+ *                 responsible:
+ *                   type: string
+ *                   description: Full name of the coordinator user.
+ *                   example: "John Doe"
+ *                 machines:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: number
+ *                         example: 101
+ *                       code:
+ *                         type: string
+ *                         example: "MX100"
+ *                       status:
+ *                         type: string
+ *                         example: "active"
+ *                       productionStatus:
+ *                         type: string
+ *                         example: "operational"
+ *                       productionInfo:
+ *                         type: string
+ *                         example: "Info about production"
+ *                       location:
+ *                         type: object
+ *                         properties:
+ *                           building:
+ *                             type: string
+ *                             example: "A"
+ *                           floor:
+ *                             type: string
+ *                             example: "1"
+ *                           room:
+ *                             type: string
+ *                             example: "101"
+ *                           spot:
+ *                             type: string
+ *                             example: "North Wing"
+ *       400:
+ *         description: Bad request.
+ *       403:
+ *         description: Forbidden.
+ *       404:
+ *         description: Site not found.
+ *       500:
+ *         description: Internal server error.
+ */
 router.get(
   "/:id",
   validateRequest({ params: idSchema }),
@@ -69,7 +250,67 @@ router.get(
   })
 );
 
-
+/**
+ * @swagger
+ * /sites:
+ *   post:
+ *     summary: Create a new site (Managers only)
+ *     tags:
+ *       - Sites
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       description: Site data for creation
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - addressId
+ *               - coordinator
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: "New Site"
+ *               addressId:
+ *                 type: number
+ *                 example: 3
+ *               coordinator:
+ *                 type: number
+ *                 description: ID of the user who will be the coordinator.
+ *                 example: 10
+ *     responses:
+ *       201:
+ *         description: Site created successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: number
+ *                   example: 4
+ *                 name:
+ *                   type: string
+ *                   example: "New Site"
+ *                 addressId:
+ *                   type: number
+ *                   example: 3
+ *                 coordinator:
+ *                   type: number
+ *                   example: 10
+ *                 isDeleted:
+ *                   type: boolean
+ *                   example: false
+ *       400:
+ *         description: Bad request.
+ *       403:
+ *         description: Forbidden.
+ *       500:
+ *         description: Internal server error.
+ */
 router.post(
   "/",
   validateRequest({ body: createSiteSchema }),
@@ -89,7 +330,78 @@ router.post(
   })
 );
 
-
+/**
+ * @swagger
+ * /sites/{id}:
+ *   put:
+ *     summary: Update an existing site (Managers only)
+ *     tags:
+ *       - Sites
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         description: The site ID.
+ *         required: true
+ *         schema:
+ *           type: number
+ *           example: 4
+ *     requestBody:
+ *       description: Site data for update (all fields are optional; only managers can update)
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: "Updated Site Name"
+ *               addressId:
+ *                 type: number
+ *                 example: 3
+ *               coordinator:
+ *                 type: number
+ *                 example: 10
+ *     responses:
+ *       200:
+ *         description: Site updated successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: number
+ *                   example: 4
+ *                 name:
+ *                   type: string
+ *                   example: "Updated Site Name"
+ *                 addressId:
+ *                   type: number
+ *                   example: 3
+ *                 coordinator:
+ *                   type: number
+ *                   example: 10
+ *                 location:
+ *                   type: string
+ *                   example: "Brussels"
+ *                 machineCount:
+ *                   type: number
+ *                   example: 7
+ *                 responsible:
+ *                   type: string
+ *                   example: "John Doe"
+ *       400:
+ *         description: Bad request.
+ *       403:
+ *         description: Forbidden.
+ *       404:
+ *         description: Site not found.
+ *       500:
+ *         description: Internal server error.
+ */
 router.put(
   "/:id",
   validateRequest({ params: idSchema, body: updateSiteSchema }),
@@ -111,7 +423,49 @@ router.put(
   })
 );
 
-
+/**
+ * @swagger
+ * /sites/{id}:
+ *   delete:
+ *     summary: Soft delete a site (mark as deleted)
+ *     tags:
+ *       - Sites
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         description: The site ID.
+ *         required: true
+ *         schema:
+ *           type: number
+ *           example: 4
+ *     responses:
+ *       200:
+ *         description: Site successfully soft-deleted.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: number
+ *                   example: 4
+ *                 name:
+ *                   type: string
+ *                   example: "Updated Site Name"
+ *                 isDeleted:
+ *                   type: boolean
+ *                   example: true
+ *       400:
+ *         description: Bad request.
+ *       403:
+ *         description: Forbidden.
+ *       404:
+ *         description: Site not found.
+ *       500:
+ *         description: Internal server error.
+ */
 router.delete(
   "/:id",
   validateRequest({ params: idSchema }),
