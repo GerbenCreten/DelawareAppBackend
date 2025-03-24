@@ -14,11 +14,14 @@ router.get(
     "/",
     validateRequest({ query: machineQuerySchema}),
     asyncHandler(async (req: Request, res: Response) => {
-        const { siteId } = req.query;
+        const user = (req as any).user;
+        const siteId = Number(req.query.siteId);
         try {
-            const kpis = await kpiService.getUnitsProducedPerMachine(req.user, siteId);
+            const kpis = await kpiService.getUnitsProducedPerMachine(user, siteId);
         } catch (error) {
             
         }
     })
 );
+
+export default router;
