@@ -12,23 +12,51 @@ export async function getUnitsProducedPerMachine(
       throw ServiceError.notFound("Site not found");
     }
     let whereClause: any = {
-      siteId,
+      machgine: {
+        siteId: siteId,
+      },
     };
+    getLogger().info("checking role" + user.role);
     if (user.role === "Manager") {
     } else {
       throw ServiceError.unauthorized("Unauthorized role");
     }
-
+    getLogger().info("Fetching machines"  + siteId);
     const dailyIndicators = await prisma.dailyIndicators.findMany({
       where: {
         machine: {
           siteId: siteId,
         }
       },
+      include: {
+        machine: {
+          select: {
+            id: true,
+            code: true,
+          },
+        },
+      },
+      orderBy: {
+        machineId: 'asc',
+      },
     });
 
-   
-    return dailyIndicators;
+    // Group the data by machineId
+    const groupedByMachine = dailyIndicators.reduce((acc, indicator) => {
+      const { machineId } = indicator;
+      if (!acc[indicator.machine.code]) {
+        acc[indicator.machine.code] = [];
+      }
+      // Only include the required fields
+      acc[indicator.machine.code].push({
+        date: indicator.date,
+        unitsProduced: indicator.unitsProduced,
+        scrapProduced: indicator.scrapProduced
+      });
+      return acc;
+    }, {} as Record<string, any[]>);
+
+    return groupedByMachine;
   } catch (error) {
     if (error instanceof ServiceError) throw error;
     throw ServiceError.internalServerError("Error fetching machines");

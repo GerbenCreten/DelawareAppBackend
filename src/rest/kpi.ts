@@ -18,9 +18,15 @@ router.get(
         const siteId = Number(req.query.siteId);
         try {
             const kpis = await kpiService.getUnitsProducedPerMachine(user, siteId);
-        } catch (error) {
-            
+            return res.status(201).json(kpis);
+
+        } catch (error: any) {
+            if (error.isForbidden) return res.status(403).json({ message: error.message });
+            if (error.isNotFound) return res.status(404).json({ message: error.message });
+            return res.status(500).json({ message: "Internal Server Error" });
+
         }
+
     })
 );
 
