@@ -985,7 +985,7 @@ async function main() {
       dailyIndicatorsData.push({
         date: indicatorDate,
         machineId: machine.id,
-        unitsProduced: Math.round(200 + (Math.random() - 0.5) * 20), // around 200 ±10
+        unitsProduced: Math.round(200 + (Math.random() - 0.5) * 200), // around 200 ±10
         scrapProduced: Math.round(Math.random() * 10), // random scrap production
       });
     }

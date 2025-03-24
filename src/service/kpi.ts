@@ -59,7 +59,8 @@ export async function getUnitsProducedPerMachine(
       acc[indicator.machine.code].push({
         date: indicator.date,
         unitsProduced: indicator.unitsProduced,
-        scrapProduced: indicator.scrapProduced
+        scrapProduced: indicator.scrapProduced,
+        machineId: indicator.machineId
       });
       return acc;
     }, {} as Record<string, any[]>);
