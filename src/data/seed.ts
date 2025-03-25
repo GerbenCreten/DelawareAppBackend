@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../core/password";
+import { uptime } from "process";
 
 const prisma = new PrismaClient();
 
@@ -985,6 +986,7 @@ async function main() {
       dailyIndicatorsData.push({
         date: indicatorDate,
         machineId: machine.id,
+        uptime : Math.floor(Math.random() * (86400 - 80000 + 1)) + 80000,
         unitsProduced: Math.round(200 + (Math.random() - 0.5) * 200), // around 200 ±10
         scrapProduced: Math.round(Math.random() * 10), // random scrap production
       });

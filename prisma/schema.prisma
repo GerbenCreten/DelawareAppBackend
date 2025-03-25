@@ -119,11 +119,14 @@ model Service {
   dailyIndicators DailyIndicators[]
 } */
 
+
+
 model DailyIndicators {
   id            Int     @id @default(autoincrement())
   date          DateTime
   unitsProduced Int
   scrapProduced Int
+  uptime Int // Uptime in seconds (0 - 86400)
   machineId    Int
   machine     Machine @relation(fields: [machineId], references: [id])
 }
