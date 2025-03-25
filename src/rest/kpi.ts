@@ -11,6 +11,66 @@ import { kpiQuerySchema, kpiSiteSchema, kpiTopMachinesSchema, kpiUptimeSchema, k
 
 const router = Router();
 
+/**
+ * @swagger
+ * tags:
+ *   - name: KPIs
+ *     description: API endpoints for retrieving Key Performance Indicators
+ */
+
+/**
+ * @swagger
+ * /kpis:
+ *   get:
+ *     summary: Retrieve units produced per machine for a specific site
+ *     tags:
+ *       - KPIs
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: siteId
+ *         description: ID of the site for which to retrieve KPIs
+ *         required: true
+ *         schema:
+ *           type: number
+ *           example: 1
+ *       - in: query
+ *         name: scrapOrUnits
+ *         description: Whether to retrieve scrap (true) or units (false) produced
+ *         required: true
+ *         schema:
+ *           type: boolean
+ *           example: false
+ *     responses:
+ *       201:
+ *         description: Units or scrap produced per machine over the last 7 days
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               additionalProperties:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     date:
+ *                       type: string
+ *                       format: date-time
+ *                       example: "2025-04-15T00:00:00.000Z"
+ *                     unitsProduced:
+ *                       type: number
+ *                       example: 1500
+ *                     machineId:
+ *                       type: number
+ *                       example: 101
+ *       403:
+ *         description: Forbidden - User does not have sufficient permissions
+ *       404:
+ *         description: Site not found
+ *       500:
+ *         description: Internal server error
+ */
 router.get(
     "/",
     validateRequest({ query: kpiQuerySchema}),
@@ -33,6 +93,44 @@ router.get(
 );
 
 
+/**
+ * @swagger
+ * /kpis/sites:
+ *   get:
+ *     summary: Retrieve units produced per site over the last 7 days
+ *     tags:
+ *       - KPIs
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Units produced per site over the last 7 days
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               additionalProperties:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     date:
+ *                       type: string
+ *                       format: date-time
+ *                       example: "2025-04-15T00:00:00.000Z"
+ *                     unitsProduced:
+ *                       type: number
+ *                       example: 5000
+ *                     siteId:
+ *                       type: number
+ *                       example: 1
+ *       403:
+ *         description: Forbidden - User does not have sufficient permissions
+ *       404:
+ *         description: No sites found
+ *       500:
+ *         description: Internal server error
+ */
 router.get(
     "/sites",
     asyncHandler(async (req: Request, res: Response) => {
@@ -51,6 +149,42 @@ router.get(
     })
 );
 
+/**
+ * @swagger
+ * /kpis/bestSites:
+ *   get:
+ *     summary: Retrieve top performing sites based on today's production compared with yesterday
+ *     tags:
+ *       - KPIs
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Top performing sites with their production statistics
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               additionalProperties:
+ *                 type: object
+ *                 properties:
+ *                   siteId:
+ *                     type: number
+ *                     example: 1
+ *                   todayProduction:
+ *                     type: number
+ *                     example: 2500
+ *                   percentageChange:
+ *                     type: number
+ *                     nullable: true
+ *                     example: 25
+ *       403:
+ *         description: Forbidden - User does not have sufficient permissions
+ *       404:
+ *         description: No sites found
+ *       500:
+ *         description: Internal server error
+ */
 router.get(
     "/bestSites",
     asyncHandler(async (req: Request, res: Response) => {
@@ -69,6 +203,66 @@ router.get(
     })
 );
 
+/**
+ * @swagger
+ * /kpis/bestMachines:
+ *   get:
+ *     summary: Retrieve top performing machines based on production metrics
+ *     tags:
+ *       - KPIs
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: siteId
+ *         description: Optional site ID to filter machines
+ *         schema:
+ *           type: number
+ *           example: 1
+ *       - in: query
+ *         name: limit
+ *         description: Maximum number of machines to return (max 10)
+ *         schema:
+ *           type: number
+ *           default: 4
+ *           example: 4
+ *       - in: query
+ *         name: scrapOrUnits
+ *         description: Whether to retrieve scrap (true) or units (false) produced
+ *         schema:
+ *           type: boolean
+ *           default: false
+ *           example: false
+ *     responses:
+ *       200:
+ *         description: Top performing machines with their production statistics
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               additionalProperties:
+ *                 type: object
+ *                 properties:
+ *                   machineId:
+ *                     type: number
+ *                     example: 101
+ *                   todayProduction:
+ *                     type: number
+ *                     example: 1200
+ *                   percentageChange:
+ *                     type: number
+ *                     nullable: true
+ *                     example: 15
+ *                   siteId:
+ *                     type: number
+ *                     example: 1
+ *       403:
+ *         description: Forbidden - User does not have sufficient permissions
+ *       404:
+ *         description: Site not found or no machines found
+ *       500:
+ *         description: Internal server error
+ */
 router.get(
     "/bestMachines",
     validateRequest({ query: kpiTopMachinesSchema }),
@@ -89,6 +283,59 @@ router.get(
     })
 );
 
+/**
+ * @swagger
+ * /kpis/uptime:
+ *   get:
+ *     summary: Retrieve uptime or downtime data for machines at a specific site
+ *     tags:
+ *       - KPIs
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: siteId
+ *         description: ID of the site for which to retrieve uptime/downtime data
+ *         required: true
+ *         schema:
+ *           type: number
+ *           example: 1
+ *       - in: query
+ *         name: downtime
+ *         description: Whether to retrieve downtime (true) or uptime (false) data
+ *         required: true
+ *         schema:
+ *           type: boolean
+ *           example: false
+ *     responses:
+ *       200:
+ *         description: Uptime or downtime data for machines at the site
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               additionalProperties:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     date:
+ *                       type: string
+ *                       format: date-time
+ *                       example: "2025-04-15T00:00:00.000Z"
+ *                     uptime:
+ *                       type: number
+ *                       example: 82800
+ *                     machineId:
+ *                       type: number
+ *                       example: 101
+ *       403:
+ *         description: Forbidden - User does not have sufficient permissions
+ *       404:
+ *         description: Site not found
+ *       500:
+ *         description: Internal server error
+ */
 router.get(
   "/uptime",
   validateRequest({ query: kpiUptimeSchema }),
@@ -107,6 +354,73 @@ router.get(
   })
 );
 
+/**
+ * @swagger
+ * /kpis/bestMachinesByUptime:
+ *   get:
+ *     summary: Retrieve top machines ranked by uptime or downtime metrics
+ *     tags:
+ *       - KPIs
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: siteId
+ *         description: Optional site ID to filter machines
+ *         schema:
+ *           type: number
+ *           example: 1
+ *       - in: query
+ *         name: limit
+ *         description: Maximum number of machines to return (max 10)
+ *         schema:
+ *           type: number
+ *           default: 4
+ *           example: 4
+ *       - in: query
+ *         name: downtime
+ *         description: Whether to rank by downtime (true) or uptime (false)
+ *         schema:
+ *           type: boolean
+ *           default: false
+ *           example: false
+ *       - in: query
+ *         name: ascending
+ *         description: Whether to sort in ascending (true) or descending (false) order
+ *         schema:
+ *           type: boolean
+ *           default: false
+ *           example: false
+ *     responses:
+ *       200:
+ *         description: Top machines ranked by uptime/downtime metrics
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               additionalProperties:
+ *                 type: object
+ *                 properties:
+ *                   machineId:
+ *                     type: number
+ *                     example: 101
+ *                   todayUptime:
+ *                     type: number
+ *                     example: 82800
+ *                   percentageChange:
+ *                     type: number
+ *                     nullable: true
+ *                     example: 5
+ *                   siteId:
+ *                     type: number
+ *                     example: 1
+ *       403:
+ *         description: Forbidden - User does not have sufficient permissions
+ *       404:
+ *         description: Site not found or no machines found
+ *       500:
+ *         description: Internal server error
+ */
 router.get(
   "/bestMachinesByUptime",
   validateRequest({ query: kpiTopMachinesUptimeSchema }),
