@@ -16,8 +16,9 @@ router.get(
     asyncHandler(async (req: Request, res: Response) => {
         const user = (req as any).user;
         const siteId = Number(req.query.siteId);
+        const scrapOrUnits = req.query.scrapOrUnits === "true";
         try {
-            const kpis = await kpiService.getUnitsProducedPerMachine(user, siteId);
+            const kpis = await kpiService.getUnitsProducedPerMachine(user, siteId,scrapOrUnits);
             return res.status(201).json(kpis);
 
         } catch (error: any) {

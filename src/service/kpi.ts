@@ -4,7 +4,8 @@ import { getLogger } from "../core/logging";
 
 export async function getUnitsProducedPerMachine(
   user: { id: number; role: string },
-  siteId: number
+  siteId: number,
+  scrapOrUnits: boolean // false = units, true = scrap
 ) {
   try {
     const siteExists = await prisma.site.findUnique({ where: { id: siteId } });
@@ -58,8 +59,9 @@ export async function getUnitsProducedPerMachine(
       // Only include the required fields
       acc[indicator.machine.code].push({
         date: indicator.date,
-        unitsProduced: indicator.unitsProduced,
-        scrapProduced: indicator.scrapProduced,
+        ...(scrapOrUnits 
+          ? { scrapProduced: indicator.scrapProduced }
+          : { unitsProduced: indicator.unitsProduced }),
         machineId: indicator.machineId
       });
       return acc;
