@@ -330,6 +330,113 @@ export async function getTopPerformingMachines(
   }
 }
 
+export async function getTopMachinesByUptime(
+  user: { id: number; role: string },
+  siteId?: number,
+  limit: number = 4,
+  downtime: boolean = false, // false = uptime, true = downtime
+  ascending: boolean = false // false = descending (default), true = ascending
+) {
+  try {
+    // Check user authorization
+    getLogger().info("checking role: " + user.role);
+    if (user.role !== "Manager") {
+      throw ServiceError.unauthorized("Unauthorized role");
+    }
+    
+    // Define time windows
+    const now = new Date();
+    const twentyFourHoursAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));
+    const fortyEightHoursAgo = new Date(now.getTime() - (48 * 60 * 60 * 1000));
+    getLogger().info(`Fetching machine uptime for time windows: today (>= ${twentyFourHoursAgo.toISOString()}) and yesterday (>= ${fortyEightHoursAgo.toISOString()} and < ${twentyFourHoursAgo.toISOString()})`);
+    
+    // Define where clause based on whether siteId is provided
+    const whereClause: any = {};
+    if (siteId) {
+      // Check if site exists
+      const siteExists = await prisma.site.findUnique({ where: { id: siteId } });
+      if (!siteExists) {
+        throw ServiceError.notFound("Site not found");
+      }
+      whereClause.siteId = siteId;
+    }
+    
+    // Get machines based on where clause
+    const machines = await prisma.machine.findMany({
+      where: whereClause,
+      select: {
+        id: true,
+        code: true,
+        siteId: true
+      }
+    });
+    
+    // Query daily indicators for the last 48 hours
+    const dailyIndicators = await prisma.dailyIndicators.findMany({
+      where: {
+        machineId: { in: machines.map(machine => machine.id) },
+        date: {
+          gte: fortyEightHoursAgo
+        }
+      }
+    });
+    
+    // Group indicators by machine and time window (today and yesterday)
+    const machineUptime: Record<number, { today: number; yesterday: number }> = {};
+    machines.forEach(machine => {
+      machineUptime[machine.id] = { today: 0, yesterday: 0 };
+    });
+    
+    dailyIndicators.forEach(indicator => {
+      const machineId = indicator.machineId;
+      // If downtime is requested, compute (86400 - uptime); otherwise use uptime
+      const value = downtime ? 86400 - indicator.uptime : indicator.uptime;
+      if (indicator.date >= twentyFourHoursAgo) {
+        machineUptime[machineId].today += value;
+      } else {
+        machineUptime[machineId].yesterday += value;
+      }
+    });
+    
+    // Build results with percentage change compared to yesterday
+    const results: Record<string, { machineId: number, todayUptime: number, percentageChange: number | null, siteId: number }> = {};
+    machines.forEach(machine => {
+      const uptime = machineUptime[machine.id];
+      let percentageChange: number | null = null;
+      if (uptime.yesterday !== 0) {
+        percentageChange = Math.round(((uptime.today - uptime.yesterday) / uptime.yesterday) * 100);
+      }
+      const machineName = machine.code || `Machine ${machine.id}`;
+      results[machineName] = {
+        machineId: machine.id,
+        todayUptime: uptime.today,
+        percentageChange,
+        siteId: machine.siteId
+      };
+    });
+    
+    // Sort machines by uptime/downtime
+    // Machines with lowest uptime = highest downtime and vice versa
+    const sortedResults = Object.entries(results)
+      .sort(([, a], [, b]) => {
+        // This sorting logic now handles all combinations:
+        // - For uptime: true = higher is better (ascending=false sorts highest first)
+        // - For downtime: true = lower is better (ascending=false sorts highest first)
+        return ascending ? a.todayUptime - b.todayUptime : b.todayUptime - a.todayUptime;
+      })
+      .slice(0, limit)
+      .reduce((obj, [name, data]) => {
+        obj[name] = data;
+        return obj;
+      }, {} as typeof results);
+    
+    return sortedResults;
+  } catch (error) {
+    if (error instanceof ServiceError) throw error;
+    throw ServiceError.internalServerError("Error fetching top machines by uptime data");
+  }
+}
+
 export async function getUptimeOrDowntime(
   user: { id: number; role: string },
   siteId: number,
