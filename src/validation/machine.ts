@@ -6,7 +6,6 @@ export const machineIdSchema = Joi.object({
 
 export const machineQuerySchema = Joi.object({
   siteId: Joi.number().integer().positive().required(),
-  scrapOrUnits: Joi.boolean().required(),
 });
 export const machineSearchSchema = Joi.object({
   siteId: Joi.number().integer().positive().required(),

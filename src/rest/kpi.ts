@@ -7,18 +7,38 @@ import { getLogger } from "../core/logging";
 import { valid } from "joi";
 import { machineQuerySchema } from "../validation/machine";
 import * as kpiService from "../service/kpi";
+import { kpiQuerySchema, kpiSiteSchema } from "../validation/kpi";
 
 const router = Router();
 
 router.get(
     "/",
-    validateRequest({ query: machineQuerySchema}),
+    validateRequest({ query: kpiQuerySchema}),
     asyncHandler(async (req: Request, res: Response) => {
         const user = (req as any).user;
         const siteId = Number(req.query.siteId);
         const scrapOrUnits = req.query.scrapOrUnits === "true";
         try {
             const kpis = await kpiService.getUnitsProducedPerMachine(user, siteId,scrapOrUnits);
+            return res.status(201).json(kpis);
+
+        } catch (error: any) {
+            if (error.isForbidden) return res.status(403).json({ message: error.message });
+            if (error.isNotFound) return res.status(404).json({ message: error.message });
+            return res.status(500).json({ message: "Internal Server Error" });
+
+        }
+
+    })
+);
+
+
+router.get(
+    "/sites",
+    asyncHandler(async (req: Request, res: Response) => {
+        const user = (req as any).user;
+        try {
+            const kpis = await kpiService.getUnitsProducedPerSite(user);
             return res.status(201).json(kpis);
 
         } catch (error: any) {

@@ -73,3 +73,75 @@ export async function getUnitsProducedPerMachine(
     throw ServiceError.internalServerError("Error fetching machines");
   }
 }
+
+// units per site
+export async function getUnitsProducedPerSite(
+  user: { id: number; role: string },
+  scrapOrUnits: boolean = false // false = units, true = scrap
+) {
+  try {
+    // Check user authorization
+    getLogger().info("checking role: " + user.role);
+    if (user.role !== "Manager") {
+      throw ServiceError.unauthorized("Unauthorized role");
+    }
+    
+    // Calculate date 7 days ago
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    
+    getLogger().info("Fetching daily production data for all sites from last 7 days");
+    
+    // Get all sites
+    const sites = await prisma.site.findMany();
+    
+    const productionBySite: Record<string, any[]> = {};
+    
+    // For each site, get daily production data
+    for (const site of sites) {
+      const siteName = site.name || `Site ${site.id}`;
+      productionBySite[siteName] = [];
+      
+      // Query daily indicators for this site
+      const dailyIndicators = await prisma.dailyIndicators.findMany({
+        where: {
+          machine: {
+            siteId: site.id
+          },
+          date: {
+            gte: sevenDaysAgo
+          }
+        },
+        orderBy: {
+          date: 'asc'
+        }
+      });
+      
+      // Group by date for this site
+      const dailyTotals = dailyIndicators.reduce((acc, indicator) => {
+        const dateStr = indicator.date.toISOString().split('T')[0];
+        if (!acc[dateStr]) {
+          acc[dateStr] = 0;
+        }
+        acc[dateStr] += scrapOrUnits ? indicator.scrapProduced : indicator.unitsProduced;
+        return acc;
+      }, {} as Record<string, number>);
+      
+      // Convert to array format
+      for (const [date, total] of Object.entries(dailyTotals)) {
+        productionBySite[siteName].push({
+          date: new Date(date),
+          ...(scrapOrUnits 
+            ? { scrapProduced: total }
+            : { unitsProduced: total }),
+          siteId: site.id
+        });
+      }
+    }
+
+    return productionBySite;
+  } catch (error) {
+    if (error instanceof ServiceError) throw error;
+    throw ServiceError.internalServerError("Error fetching site production data");
+  }
+}
