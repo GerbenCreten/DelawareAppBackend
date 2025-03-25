@@ -7,7 +7,7 @@ import { getLogger } from "../core/logging";
 import { valid } from "joi";
 import { machineQuerySchema } from "../validation/machine";
 import * as kpiService from "../service/kpi";
-import { kpiQuerySchema, kpiSiteSchema, kpiTopMachinesSchema } from "../validation/kpi";
+import { kpiQuerySchema, kpiSiteSchema, kpiTopMachinesSchema, kpiUptimeSchema } from "../validation/kpi";
 
 const router = Router();
 
@@ -87,6 +87,24 @@ router.get(
             return res.status(500).json({ message: "Internal Server Error" });
         }
     })
+);
+
+router.get(
+  "/uptime",
+  validateRequest({ query: kpiUptimeSchema }),
+  asyncHandler(async (req: Request, res: Response) => {
+    const user = (req as any).user;
+    const siteId = Number(req.query.siteId);
+    const downtime = req.query.downtime === "true";
+    try {
+      const result = await kpiService.getUptimeOrDowntime(user, siteId, downtime);
+      return res.status(200).json(result);
+    } catch (error: any) {
+      if (error.isForbidden) return res.status(403).json({ message: error.message });
+      if (error.isNotFound) return res.status(404).json({ message: error.message });
+      return res.status(500).json({ message: "Internal Server Error" });
+    }
+  })
 );
 
 export default router;

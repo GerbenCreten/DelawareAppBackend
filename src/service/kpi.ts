@@ -329,3 +329,58 @@ export async function getTopPerformingMachines(
     throw ServiceError.internalServerError("Error fetching top performing machines data");
   }
 }
+
+export async function getUptimeOrDowntime(
+  user: { id: number; role: string },
+  siteId: number,
+  downtime: boolean = false // false = uptime, true = downtime
+) {
+  try {
+    // Check if site exists
+    const siteExists = await prisma.site.findUnique({ where: { id: siteId } });
+    if (!siteExists) {
+      throw ServiceError.notFound("Site not found");
+    }
+    getLogger().info("checking role " + user.role);
+    if (user.role !== "Manager") {
+      throw ServiceError.unauthorized("Unauthorized role");
+    }
+    
+    // Calculate date 7 days ago
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    
+    getLogger().info("Fetching uptime/downtime data for site " + siteId);
+    const dailyIndicators = await prisma.dailyIndicators.findMany({
+      where: {
+        machine: { siteId },
+        date: { gte: sevenDaysAgo }
+      },
+      include: {
+        machine: { select: { id: true, code: true } }
+      },
+      orderBy: { machineId: 'asc' }
+    });
+    
+    // Group data by machine code
+    const groupedByMachine = dailyIndicators.reduce((acc, indicator) => {
+      const machineCode = indicator.machine.code;
+      if (!acc[machineCode]) acc[machineCode] = [];
+      
+      // If downtime is requested, compute (86400 - uptime); otherwise use uptime.
+      const value = downtime ? 86400 - indicator.uptime : indicator.uptime;
+      
+      acc[machineCode].push({
+        date: indicator.date,
+        ...(downtime ? { downtime: value } : { uptime: value }),
+        machineId: indicator.machine.id
+      });
+      return acc;
+    }, {} as Record<string, any[]>);
+    
+    return groupedByMachine;
+  } catch (error) {
+    if (error instanceof ServiceError) throw error;
+    throw ServiceError.internalServerError("Error fetching uptime/downtime data");
+  }
+}

@@ -13,3 +13,8 @@ export const kpiTopMachinesSchema = Joi.object({
   limit: Joi.number().integer().positive().max(10).optional(),
   scrapOrUnits: Joi.boolean().optional()
 });
+
+export const kpiUptimeSchema = Joi.object({
+  siteId: Joi.number().integer().positive().required(),
+  downtime: Joi.boolean().required(),
+});

@@ -101,6 +101,7 @@ CREATE TABLE `DailyIndicators` (
     `date` DATETIME(3) NOT NULL,
     `unitsProduced` INTEGER NOT NULL,
     `scrapProduced` INTEGER NOT NULL,
+    `uptime` INTEGER NOT NULL,
     `machineId` INTEGER NOT NULL,
 
     PRIMARY KEY (`id`)
