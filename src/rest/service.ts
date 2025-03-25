@@ -260,7 +260,6 @@ router.post(
         console.error("File upload error:", err);
         return res.status(400).json({ message: "File upload failed" });
       }
-      console.log("Uploaded file:", req.file); 
       next();
     });
   },
@@ -275,7 +274,6 @@ router.post(
         reportFile: req.file.buffer, 
       };
 
-      console.log("Service Data:", serviceData); 
 
       const service = await serviceService.createService((req as any).user, serviceData);
       return res.status(201).json(service);

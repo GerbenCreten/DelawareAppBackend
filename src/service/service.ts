@@ -116,8 +116,6 @@ export async function updateService(serviceId: number, data: any) {
       reportFile: data.reportFile !== null ? data.reportFile : existingService.reportFile,
     };
 
-    // Debugging: Log the updatedData object
-    console.log("Updated Data:", updatedData);
 
     const updatedService = await prisma.service.update({
       where: { id: serviceId },
