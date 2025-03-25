@@ -145,3 +145,88 @@ export async function getUnitsProducedPerSite(
     throw ServiceError.internalServerError("Error fetching site production data");
   }
 }
+
+export async function getTopPerformingSites(
+  user: { id: number; role: string },
+  limit: number = 4,
+  scrapOrUnits: boolean = false // false = units, true = scrap
+) {
+  try {
+    // Check user authorization
+    getLogger().info("checking role: " + user.role);
+    if (user.role !== "Manager") {
+      throw ServiceError.unauthorized("Unauthorized role");
+    }
+    
+    // Define time windows
+    const now = new Date();
+    const twentyFourHoursAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));
+    const fortyEightHoursAgo = new Date(now.getTime() - (48 * 60 * 60 * 1000));
+    getLogger().info(`Fetching daily production for time windows: today (>= ${twentyFourHoursAgo.toISOString()}) and yesterday (>= ${fortyEightHoursAgo.toISOString()} and < ${twentyFourHoursAgo.toISOString()})`);
+    
+    // Get all sites
+    const sites = await prisma.site.findMany();
+    
+    // Query daily indicators for the last 48 hours
+    const dailyIndicators = await prisma.dailyIndicators.findMany({
+      where: {
+        machine: {
+          siteId: { in: sites.map(site => site.id) }
+        },
+        date: {
+          gte: fortyEightHoursAgo
+        }
+      },
+      include: {
+        machine: {
+          select: { siteId: true }
+        }
+      }
+    });
+    
+    // Group indicators by site and time window (today and yesterday)
+    const siteProduction: Record<number, { today: number; yesterday: number }> = {};
+    sites.forEach(site => {
+      siteProduction[site.id] = { today: 0, yesterday: 0 };
+    });
+    
+    dailyIndicators.forEach(indicator => {
+      const siteId = indicator.machine.siteId;
+      const amount = scrapOrUnits ? indicator.scrapProduced : indicator.unitsProduced;
+      if (indicator.date >= twentyFourHoursAgo) {
+        siteProduction[siteId].today += amount;
+      } else {
+        siteProduction[siteId].yesterday += amount;
+      }
+    });
+    
+    // Build results with percentage change compared to yesterday
+    const results: Record<string, { siteId: number, todayProduction: number, percentageChange: number | null }> = {};
+    sites.forEach(site => {
+      const production = siteProduction[site.id];
+      let percentageChange: number | null = null;
+      if (production.yesterday !== 0) {
+      percentageChange = Math.round(((production.today - production.yesterday) / production.yesterday) * 100);
+      }
+      const siteName = site.name || `Site ${site.id}`;
+      results[siteName] = {
+      siteId: site.id,
+      todayProduction: production.today,
+      percentageChange
+      };
+    });
+    // Sort sites by today's production in descending order and take top 'limit'
+    const sortedResults = Object.entries(results)
+      .sort(([, a], [, b]) => b.todayProduction - a.todayProduction)
+      .slice(0, limit)
+      .reduce((obj, [name, data]) => {
+        obj[name] = data;
+        return obj;
+      }, {} as typeof results);
+    
+    return sortedResults;
+  } catch (error) {
+    if (error instanceof ServiceError) throw error;
+    throw ServiceError.internalServerError("Error fetching top performing sites data");
+  }
+}
