@@ -7,7 +7,7 @@ import { getLogger } from "../core/logging";
 import { valid } from "joi";
 import { machineQuerySchema } from "../validation/machine";
 import * as kpiService from "../service/kpi";
-import { kpiQuerySchema, kpiSiteSchema } from "../validation/kpi";
+import { kpiQuerySchema, kpiSiteSchema, kpiTopMachinesSchema } from "../validation/kpi";
 
 const router = Router();
 
@@ -68,4 +68,25 @@ router.get(
 
     })
 );
+
+router.get(
+    "/bestMachines",
+    validateRequest({ query: kpiTopMachinesSchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+        const user = (req as any).user;
+        const siteId = req.query.siteId ? Number(req.query.siteId) : undefined;
+        const limit = req.query.limit ? Number(req.query.limit) : 4;
+        const scrapOrUnits = req.query.scrapOrUnits === "true";
+        
+        try {
+            const kpis = await kpiService.getTopPerformingMachines(user, siteId, limit, scrapOrUnits);
+            return res.status(200).json(kpis);
+        } catch (error: any) {
+            if (error.isForbidden) return res.status(403).json({ message: error.message });
+            if (error.isNotFound) return res.status(404).json({ message: error.message });
+            return res.status(500).json({ message: "Internal Server Error" });
+        }
+    })
+);
+
 export default router;

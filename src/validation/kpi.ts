@@ -4,5 +4,12 @@ export const kpiQuerySchema = Joi.object({
   siteId: Joi.number().integer().positive().required(),
   scrapOrUnits: Joi.boolean().required(),
 });
+
 export const kpiSiteSchema = Joi.object({
+});
+
+export const kpiTopMachinesSchema = Joi.object({
+  siteId: Joi.number().integer().positive().optional(),
+  limit: Joi.number().integer().positive().max(10).optional(),
+  scrapOrUnits: Joi.boolean().optional()
 });
