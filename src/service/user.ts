@@ -119,7 +119,7 @@ export async function createUser(
       phone: data.gsm,
       status: true,
       passwordHash: hashedPassword,
-      addressId: adressData.id, // Use the newly created address id
+      addressId: adressData.id, 
       roleId: data.roleid,
     },
   });
@@ -183,7 +183,6 @@ export async function updateUser(
     include: { address: true },
   });
 
-  // Flatten address information
   const { address, ...userWithoutAddressId } = updatedUser;
   return { ...userWithoutAddressId, ...address };
 }
@@ -223,7 +222,6 @@ export async function getUserById(
     throw ServiceError.notFound("User not found");
   }
 
-  // Flatten address information
   const { address, ...userWithoutAddressId } = userDetails;
   return { ...userWithoutAddressId, ...address };
 }
@@ -256,7 +254,7 @@ export async function getTotalUserCount(user: { id: number; role: string }): Pro
   }
 
   const totalUsers = await prisma.user.count();
-  return Math.ceil(totalUsers / 10); // Divide by items per page (10) and round up
+  return Math.ceil(totalUsers / 10); 
 }
 
 export async function searchUsers(

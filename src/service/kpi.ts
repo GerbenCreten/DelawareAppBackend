@@ -5,7 +5,7 @@ import { getLogger } from "../core/logging";
 export async function getUnitsProducedPerMachine(
   user: { id: number; role: string },
   siteId: number,
-  scrapOrUnits: boolean // false = units, true = scrap
+  scrapOrUnits: boolean 
 ) {
   try {
     getLogger().info("checking role" + user.role);
@@ -24,7 +24,6 @@ export async function getUnitsProducedPerMachine(
     };
    
     
-    // Calculate date 7 days ago
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     
@@ -51,13 +50,11 @@ export async function getUnitsProducedPerMachine(
       },
     });
 
-    // Group the data by machineId
     const groupedByMachine = dailyIndicators.reduce((acc, indicator) => {
       const { machineId } = indicator;
       if (!acc[indicator.machine.code]) {
         acc[indicator.machine.code] = [];
       }
-      // Only include the required fields
       acc[indicator.machine.code].push({
         date: indicator.date,
         ...(scrapOrUnits 
@@ -75,34 +72,27 @@ export async function getUnitsProducedPerMachine(
   }
 }
 
-// units per site
 export async function getUnitsProducedPerSite(
   user: { id: number; role: string },
-  scrapOrUnits: boolean = false // false = units, true = scrap
+  scrapOrUnits: boolean = false 
 ) {
   try {
-    // Check user authorization
     if (user.role !== "Manager") {
       throw ServiceError.forbidden("Unauthorized role");
     }
     
-    // Calculate date 7 days ago
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     
-    getLogger().info("Fetching daily production data for all sites from last 7 days");
     
-    // Get all sites
     const sites = await prisma.site.findMany();
     
     const productionBySite: Record<string, any[]> = {};
     
-    // For each site, get daily production data
     for (const site of sites) {
       const siteName = site.name || `Site ${site.id}`;
       productionBySite[siteName] = [];
       
-      // Query daily indicators for this site
       const dailyIndicators = await prisma.dailyIndicators.findMany({
         where: {
           machine: {
@@ -117,7 +107,6 @@ export async function getUnitsProducedPerSite(
         }
       });
       
-      // Group by date for this site
       const dailyTotals = dailyIndicators.reduce((acc, indicator) => {
         const dateStr = indicator.date.toISOString().split('T')[0];
         if (!acc[dateStr]) {
@@ -127,7 +116,6 @@ export async function getUnitsProducedPerSite(
         return acc;
       }, {} as Record<string, number>);
       
-      // Convert to array format
       for (const [date, total] of Object.entries(dailyTotals)) {
         productionBySite[siteName].push({
           date: new Date(date),
@@ -149,24 +137,20 @@ export async function getUnitsProducedPerSite(
 export async function getTopPerformingSites(
   user: { id: number; role: string },
   limit: number = 4,
-  scrapOrUnits: boolean = false // false = units, true = scrap
+  scrapOrUnits: boolean = false 
 ) {
   try {
-    // Check user authorization
     if (user.role !== "Manager") {
       throw ServiceError.forbidden("Unauthorized role");
     }
     
-    // Define time windows
     const now = new Date();
     const twentyFourHoursAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));
     const fortyEightHoursAgo = new Date(now.getTime() - (48 * 60 * 60 * 1000));
     getLogger().info(`Fetching daily production for time windows: today (>= ${twentyFourHoursAgo.toISOString()}) and yesterday (>= ${fortyEightHoursAgo.toISOString()} and < ${twentyFourHoursAgo.toISOString()})`);
     
-    // Get all sites
     const sites = await prisma.site.findMany();
     
-    // Query daily indicators for the last 48 hours
     const dailyIndicators = await prisma.dailyIndicators.findMany({
       where: {
         machine: {
@@ -183,7 +167,6 @@ export async function getTopPerformingSites(
       }
     });
     
-    // Group indicators by site and time window (today and yesterday)
     const siteProduction: Record<number, { today: number; yesterday: number }> = {};
     sites.forEach(site => {
       siteProduction[site.id] = { today: 0, yesterday: 0 };
@@ -199,7 +182,6 @@ export async function getTopPerformingSites(
       }
     });
     
-    // Build results with percentage change compared to yesterday
     const results: Record<string, { siteId: number, todayProduction: number, percentageChange: number | null }> = {};
     sites.forEach(site => {
       const production = siteProduction[site.id];
@@ -214,7 +196,6 @@ export async function getTopPerformingSites(
       percentageChange
       };
     });
-    // Sort sites by today's production in descending order and take top 'limit'
     const sortedResults = Object.entries(results)
       .sort(([, a], [, b]) => b.todayProduction - a.todayProduction)
       .slice(0, limit)
@@ -234,24 +215,20 @@ export async function getTopPerformingMachines(
   user: { id: number; role: string },
   siteId?: number,
   limit: number = 4,
-  scrapOrUnits: boolean = false // false = units, true = scrap
+  scrapOrUnits: boolean = false 
 ) {
   try {
-    // Check user authorization
     if (user.role !== "Manager") {
       throw ServiceError.forbidden("Unauthorized role");
     }
     
-    // Define time windows
     const now = new Date();
     const twentyFourHoursAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));
     const fortyEightHoursAgo = new Date(now.getTime() - (48 * 60 * 60 * 1000));
     getLogger().info(`Fetching machine production for time windows: today (>= ${twentyFourHoursAgo.toISOString()}) and yesterday (>= ${fortyEightHoursAgo.toISOString()} and < ${twentyFourHoursAgo.toISOString()})`);
     
-    // Define where clause based on whether siteId is provided
     const whereClause: any = {};
     if (siteId) {
-      // Check if site exists
       const siteExists = await prisma.site.findUnique({ where: { id: siteId } });
       if (!siteExists) {
         throw ServiceError.notFound("Site not found");
@@ -259,7 +236,6 @@ export async function getTopPerformingMachines(
       whereClause.siteId = siteId;
     }
     
-    // Get machines based on where clause
     const machines = await prisma.machine.findMany({
       where: whereClause,
       select: {
@@ -269,7 +245,6 @@ export async function getTopPerformingMachines(
       }
     });
     
-    // Query daily indicators for the last 48 hours
     const dailyIndicators = await prisma.dailyIndicators.findMany({
       where: {
         machineId: { in: machines.map(machine => machine.id) },
@@ -279,7 +254,6 @@ export async function getTopPerformingMachines(
       }
     });
     
-    // Group indicators by machine and time window (today and yesterday)
     const machineProduction: Record<number, { today: number; yesterday: number }> = {};
     machines.forEach(machine => {
       machineProduction[machine.id] = { today: 0, yesterday: 0 };
@@ -295,7 +269,6 @@ export async function getTopPerformingMachines(
       }
     });
     
-    // Build results with percentage change compared to yesterday
     const results: Record<string, { machineId: number, todayProduction: number, percentageChange: number | null, siteId: number }> = {};
     machines.forEach(machine => {
       const production = machineProduction[machine.id];
@@ -312,7 +285,6 @@ export async function getTopPerformingMachines(
       };
     });
     
-    // Sort machines by today's production in descending order and take top 'limit'
     const sortedResults = Object.entries(results)
       .sort(([, a], [, b]) => b.todayProduction - a.todayProduction)
       .slice(0, limit)
@@ -332,25 +304,20 @@ export async function getTopMachinesByUptime(
   user: { id: number; role: string },
   siteId?: number,
   limit: number = 4,
-  downtime: boolean = false, // false = uptime, true = downtime
-  ascending: boolean = false // false = descending (default), true = ascending
+  downtime: boolean = false, 
+  ascending: boolean = false 
 ) {
   try {
-    // Check user authorization
     if (user.role !== "Manager") {
       throw ServiceError.forbidden("Unauthorized role");
     }
     
-    // Define time windows
     const now = new Date();
     const twentyFourHoursAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));
     const fortyEightHoursAgo = new Date(now.getTime() - (48 * 60 * 60 * 1000));
-    getLogger().info(`Fetching machine uptime for time windows: today (>= ${twentyFourHoursAgo.toISOString()}) and yesterday (>= ${fortyEightHoursAgo.toISOString()} and < ${twentyFourHoursAgo.toISOString()})`);
     
-    // Define where clause based on whether siteId is provided
     const whereClause: any = {};
     if (siteId) {
-      // Check if site exists
       const siteExists = await prisma.site.findUnique({ where: { id: siteId } });
       if (!siteExists) {
         throw ServiceError.notFound("Site not found");
@@ -358,7 +325,6 @@ export async function getTopMachinesByUptime(
       whereClause.siteId = siteId;
     }
     
-    // Get machines based on where clause
     const machines = await prisma.machine.findMany({
       where: whereClause,
       select: {
@@ -368,7 +334,6 @@ export async function getTopMachinesByUptime(
       }
     });
     
-    // Query daily indicators for the last 48 hours
     const dailyIndicators = await prisma.dailyIndicators.findMany({
       where: {
         machineId: { in: machines.map(machine => machine.id) },
@@ -378,7 +343,6 @@ export async function getTopMachinesByUptime(
       }
     });
     
-    // Group indicators by machine and time window (today and yesterday)
     const machineUptime: Record<number, { today: number; yesterday: number }> = {};
     machines.forEach(machine => {
       machineUptime[machine.id] = { today: 0, yesterday: 0 };
@@ -386,7 +350,6 @@ export async function getTopMachinesByUptime(
     
     dailyIndicators.forEach(indicator => {
       const machineId = indicator.machineId;
-      // If downtime is requested, compute (86400 - uptime); otherwise use uptime
       const value = downtime ? 86400 - indicator.uptime : indicator.uptime;
       if (indicator.date >= twentyFourHoursAgo) {
         machineUptime[machineId].today += value;
@@ -395,7 +358,6 @@ export async function getTopMachinesByUptime(
       }
     });
     
-    // Build results with percentage change compared to yesterday
     const results: Record<string, { machineId: number, todayUptime: number, percentageChange: number | null, siteId: number }> = {};
     machines.forEach(machine => {
       const uptime = machineUptime[machine.id];
@@ -412,13 +374,8 @@ export async function getTopMachinesByUptime(
       };
     });
     
-    // Sort machines by uptime/downtime
-    // Machines with lowest uptime = highest downtime and vice versa
     const sortedResults = Object.entries(results)
       .sort(([, a], [, b]) => {
-        // This sorting logic now handles all combinations:
-        // - For uptime: true = higher is better (ascending=false sorts highest first)
-        // - For downtime: true = lower is better (ascending=false sorts highest first)
         return ascending ? a.todayUptime - b.todayUptime : b.todayUptime - a.todayUptime;
       })
       .slice(0, limit)
@@ -437,20 +394,18 @@ export async function getTopMachinesByUptime(
 export async function getUptimeOrDowntime(
   user: { id: number; role: string },
   siteId: number,
-  downtime: boolean = false // false = uptime, true = downtime
+  downtime: boolean = false 
 ) {
   try {
     if (user.role !== "Manager") {
       throw ServiceError.forbidden("Unauthorized role");
     }
     
-    // Check if site exists
     const siteExists = await prisma.site.findUnique({ where: { id: siteId } });
     if (!siteExists) {
       throw ServiceError.notFound("Site not found");
     }
   
-    // Calculate date 7 days ago
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     
@@ -466,12 +421,10 @@ export async function getUptimeOrDowntime(
       orderBy: { machineId: 'asc' }
     });
     
-    // Group data by machine code
     const groupedByMachine = dailyIndicators.reduce((acc, indicator) => {
       const machineCode = indicator.machine.code;
       if (!acc[machineCode]) acc[machineCode] = [];
       
-      // If downtime is requested, compute (86400 - uptime); otherwise use uptime.
       const value = downtime ? 86400 - indicator.uptime : indicator.uptime;
       
       acc[machineCode].push({

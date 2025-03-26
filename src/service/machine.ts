@@ -250,9 +250,7 @@ export async function getMachineById(
       throw ServiceError.notFound("Machine not found");
     }
 
-    // Role-based access control
     if (user.role === "Manager") {
-      // Managers can access all machines
     } else if (user.role === "Responsible") {
       if (machine.site.coordinator !== user.id) {
         throw ServiceError.forbidden("You do not have access to this machine");
@@ -268,7 +266,6 @@ export async function getMachineById(
       throw ServiceError.unauthorized("Unauthorized role");
     }
 
-    // Calculate last and next services
     const completedServices = machine.services.filter(
       (s) => s.status === "Completed"
     );
@@ -288,7 +285,6 @@ export async function getMachineById(
         )[0]
       : null;
 
-    // Build the response object
     const response: any = {
       id: machine.id,
       code: machine.code,
@@ -339,7 +335,6 @@ export async function getMachineById(
         : null,
     };
 
-    // Only include nextService if it exists
     if (nextService) {
       response.nextService = {
         id: nextService.id,
@@ -352,7 +347,6 @@ export async function getMachineById(
       };
     }
 
-    // Do not include allServices in the response
     return response;
   } catch (error) {
     if (error instanceof ServiceError) throw error;

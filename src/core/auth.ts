@@ -17,12 +17,11 @@ export const requireAuthentication = async (
 
   try {
     const payload = await verifyJWTToken(token);
-    // Attach the decoded payload to req.user so that it’s available to downstream handlers
     (req as any).user = {
       id: Number(payload.sub),
       email: payload.email,
       name: payload.name,
-      role: payload.role, // role should now be present if token was generated correctly
+      role: payload.role, 
     };
 
     next();

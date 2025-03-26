@@ -1,9 +1,7 @@
 import request from 'supertest';
 import { prisma } from '../../src/data';
 import { setupTestServer } from '../helpers/setupTestServer';
-import { createTestUser } from '../helpers/createTestUser';
 import { hashPassword } from '../../src/core/password';
-import { after } from 'node:test';
 
 describe('KPI API', () => {
     let app: any;

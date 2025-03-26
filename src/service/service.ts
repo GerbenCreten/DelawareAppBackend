@@ -33,28 +33,17 @@ export async function createService(
     date: string;
     reason: string;
     comments?: string;
-    reportFile?: Buffer; // Include the reportFile field
+    reportFile?: Buffer; 
   }
 ) {
   try {
-    // Validate user role
     if (!['Technician', 'Responsible'].includes(user.role)) {
       throw ServiceError.forbidden('Only technicians and responsibles can create services');
     }
 
-    // Convert machineId and technicianId to numbers
     const machineId = Number(data.machineId);
     const technicianId = Number(data.technicianId);
 
-    if (isNaN(machineId)) {
-      throw ServiceError.validationFailed('Invalid machine ID');
-    }
-
-    if (isNaN(technicianId)) {
-      throw ServiceError.validationFailed('Invalid technician ID');
-    }
-
-    // Validate machine exists
     const machine = await prisma.machine.findUnique({
       where: { id: machineId },
       include: { site: true },
@@ -64,7 +53,6 @@ export async function createService(
       throw ServiceError.notFound('Machine not found');
     }
 
-    // Create service
     const service = await prisma.service.create({
       data: {
         machineId: machineId,
@@ -75,7 +63,7 @@ export async function createService(
         date: new Date(data.date),
         reason: data.reason,
         comments: data.comments || null,
-        reportFile: data.reportFile || null, // Save the reportFile if provided
+        reportFile: data.reportFile || null, 
       },
     });
 
@@ -110,7 +98,6 @@ export async function updateService(serviceId: number, data: any) {
       throw ServiceError.notFound(`Service with ID ${serviceId} not found`);
     }
 
-    // If a report file is provided, update it; otherwise, keep the existing file
     const updatedData = {
       ...data,
       reportFile: data.reportFile !== null ? data.reportFile : existingService.reportFile,

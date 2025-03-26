@@ -9,7 +9,6 @@ async function main() {
   const password_hash = await hashPassword("testpassword123!");
   const pdfBuffer = fs.readFileSync(path.join(__dirname, "seed.pdf"));
 
-  // Seed roles
   await prisma.role.createMany({
     data: [
       { id: 1, name: "Manager" },
@@ -19,7 +18,6 @@ async function main() {
     ],
   });
 
-  // Seed addresses
   await prisma.address.createMany({
     data: [
       {
@@ -52,7 +50,6 @@ async function main() {
     ],
   });
 
-  // Seed specific users
   await prisma.user.create({
     data: {
       id: 1,
@@ -94,11 +91,10 @@ async function main() {
       phone: "+32471234567",
       status: true,
       addressId: 3,
-      roleId: 3, // Technician
+      roleId: 3, 
     },
   });
 
-  // Additional Admin user
   await prisma.user.create({
     data: {
       id: 4,
@@ -110,11 +106,10 @@ async function main() {
       phone: "+32470123457",
       status: true,
       addressId: 1,
-      roleId: 4, // Admin
+      roleId: 4, 
     },
   });
 
-  // Add 20 more users
   for (let i = 5; i <= 24; i++) {
     await prisma.user.create({
       data: {
@@ -132,7 +127,6 @@ async function main() {
     });
   }
 
-  // Add Xander Lauwens (Responsible)
   await prisma.user.create({
     data: {
       id: 25,
@@ -144,41 +138,39 @@ async function main() {
       phone: "+32471345678",
       status: true,
       addressId: 2,
-      roleId: 2, // Responsible
+      roleId: 2, 
     },
   });
 
-  // Create sites with different coordinators
   await prisma.site.createMany({
     data: [
       {
         id: 1,
         name: "Aalst Factory",
         addressId: 1,
-        coordinator: 2, // Alice
+        coordinator: 2, 
       },
       {
         id: 2,
         name: "Ghent Production",
         addressId: 2,
-        coordinator: 1, // Gerben
+        coordinator: 1, 
       },
       {
         id: 3,
         name: "Brussels Plant",
         addressId: 3,
-        coordinator: 2, // Alice
+        coordinator: 2, 
       },
       {
         id: 4,
         name: "Xander's Hub",
         addressId: 2,
-        coordinator: 25, // Xander
+        coordinator: 25,
       },
     ],
   });
 
-  // Create locations (adding a location for site 4)
   await prisma.location.createMany({
     data: [
       { id: 1, building: "A", floor: "1", room: "101", spot: "A1", siteId: 1 },
@@ -188,7 +180,6 @@ async function main() {
     ],
   });
 
-  // Create machines (expand mock data to 10 machines)
   await prisma.machine.createMany({
     data: [
       {
@@ -513,7 +504,6 @@ async function main() {
         startedAt: new Date(),
         startedById: 3,
       },
-      // 10 more machines with siteId set to 1
       {
         id: 24,
         code: "MACH-024",
@@ -654,7 +644,6 @@ async function main() {
         startedAt: new Date(),
         startedById: 3,
       },
-      // 20 additional machines for siteId 1
       {
         id: 34,
         code: "MACH-034",
@@ -938,7 +927,6 @@ async function main() {
     ],
   });
 
-  // Create services
   await prisma.service.createMany({
     data: [
       {
@@ -948,7 +936,7 @@ async function main() {
         status: "Completed",
         startTime: "09:00",
         endTime: "17:00",
-        date: new Date(2024, 2, 18), // March 18, 2024
+        date: new Date(2024, 2, 18), 
         reason: "Regular Maintenance",
         comments: "Changed oil",
         reportFile: pdfBuffer,
@@ -960,7 +948,7 @@ async function main() {
         status: "InProgress",
         startTime: "08:00",
         endTime: "16:00",
-        date: new Date(2025, 8, 19), // September 19, 2025
+        date: new Date(2025, 8, 19), 
         reason: "Emergency Repair",
         comments: "Replaced filter",
         reportFile: pdfBuffer,
@@ -972,7 +960,7 @@ async function main() {
         status: "Completed",
         startTime: "09:00",
         endTime: "11:00",
-        date: new Date(2025, 2, 1), // March 1, 2025
+        date: new Date(2025, 2, 1), 
         reason: "Regular Maintenance", 
         comments: "All systems checked and operational",
         reportFile: pdfBuffer,
@@ -984,7 +972,7 @@ async function main() {
         status: "Planned",
         startTime: "13:00",
         endTime: "15:00",
-        date: new Date(2025, 3, 15), // April 15, 2025
+        date: new Date(2025, 3, 15), 
         reason: "Quarterly Inspection",
         comments: "Scheduled maintenance",
         reportFile: pdfBuffer,
@@ -1002,8 +990,8 @@ async function main() {
         date: indicatorDate,
         machineId: machine.id,
         uptime : Math.floor(Math.random() * (86400 - 80000 + 1)) + 80000,
-        unitsProduced: Math.round(200 + (Math.random() - 0.5) * 200), // around 200 ±10
-        scrapProduced: Math.round(Math.random() * 10), // random scrap production
+        unitsProduced: Math.round(200 + (Math.random() - 0.5) * 200), 
+        scrapProduced: Math.round(Math.random() * 10), 
       });
     }
   }

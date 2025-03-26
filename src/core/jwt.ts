@@ -3,7 +3,6 @@ import type { Secret, SignOptions, VerifyOptions, JwtPayload } from 'jsonwebtoke
 import config from 'config';
 import type { User } from '@prisma/client';
 
-// Extend the Prisma User type with a role property
 type AuthUser = User & { role: { name: string } };
 
 const JWT_SECRET = config.get<string>('auth.jwt.secret');
@@ -40,7 +39,7 @@ export const generateJWT = async (user: AuthUser): Promise<string> => {
     id: user.id,
     email: user.email,
     name: `${user.firstname} ${user.lastname}`,
-    role: user.role.name,  // Now type-safe via AuthUser
+    role: user.role.name,  
   };
 
   const options: SignOptions = {
