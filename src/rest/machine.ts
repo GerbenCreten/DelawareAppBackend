@@ -24,7 +24,7 @@ const router = Router();
 
 /**
  * @swagger
- * /machines:
+ * /api/machines:
  *   get:
  *     summary: Retrieve machines for a given site
  *     tags:
@@ -131,7 +131,7 @@ router.get(
 
 /**
  * @swagger
- * /machines/search:
+ * /api/machines/search:
  *   get:
  *     summary: Search machines for a given site by code or technician name
  *     tags:
@@ -279,11 +279,13 @@ router.get(
 
 /**
  * @swagger
- * /machines/locations:
+ * /api/machines/locations:
  *   get:
  *     summary: Retrieve locations for a given site
  *     tags:
  *       - Machines
+ *    security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: query
  *         name: siteId
@@ -352,7 +354,7 @@ router.get(
 
 /**
  * @swagger
- * /machines/{id}:
+ * /api/machines/{id}:
  *   get:
  *     summary: Retrieve details of a specific machine by its ID
  *     tags:
@@ -483,7 +485,7 @@ router.get(
 
 /**
  * @swagger
- * /machines:
+ * /api/machines:
  *   post:
  *     summary: Create a new machine (Responsible users only)
  *     tags:
@@ -613,7 +615,7 @@ router.post(
 
 /**
  * @swagger
- * /machines/{id}:
+ * /api/machines/{id}:
  *   put:
  *     summary: Update an existing machine (Responsible users only)
  *     tags:
@@ -741,7 +743,7 @@ router.put(
 
 /**
  * @swagger
- * /machines/{id}/status:
+ * /api/machines/{id}/status:
  *   patch:
  *     summary: Update the status of a machine (Responsible users only)
  *     tags:
@@ -857,7 +859,7 @@ router.patch(
 
 /**
  * @swagger
- * /machines/{id}:
+ * /api/machines/{id}:
  *   delete:
  *     summary: Delete a machine (Responsible users only)
  *     tags:

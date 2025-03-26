@@ -93,17 +93,23 @@ model Location {
 }
 
 model Service {
-  id             Int      @id @default(autoincrement())
-  start          DateTime
-  end            DateTime?
-  reason         String   
-  serviceRapport Bytes
-  comments       Bytes?
-  status         String   
-  technicianId   Int
-  technician     User     @relation(fields: [technicianId], references: [id])
-  machineId      Int
-  machine        Machine  @relation(fields: [machineId], references: [id])
+  id           Int      @id @default(autoincrement())
+  machineId    Int
+  technicianId Int
+  status       String   // Planned, InProgress, Completed, Cancelled
+  startTime    String   // Store as HH:mm format
+  endTime      String   // Store as HH:mm format
+  date         DateTime
+  reason       String
+  comments     String?
+  reportFile   Bytes?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  machine    Machine @relation(fields: [machineId], references: [id])
+  technician User    @relation(fields: [technicianId], references: [id])
+
+  @@map("services")
 }
 
 /* model Uptime {

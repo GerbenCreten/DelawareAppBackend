@@ -936,30 +936,41 @@ async function main() {
     ],
   });
 
-  // Create services (existing entries)
+  // Create services
   await prisma.service.createMany({
     data: [
       {
         id: 1,
-        start: new Date(2024, 2, 18),
-        end: new Date(2024, 2, 19),
-        reason: "Regular Maintenance",
-        serviceRapport: Buffer.from("Maintenance report 1"),
-        comments: Buffer.from("Changed oil"),
-        status: "Completed",
-        technicianId: 3,
         machineId: 2,
+        technicianId: 3,
+        status: "Completed",
+        startTime: "09:00",
+        endTime: "17:00",
+        date: new Date(2024, 2, 18), // March 18, 2024
+        reason: "Regular Maintenance",
+        comments: "Changed oil"
       },
       {
         id: 2,
-        start: new Date(2025, 8, 19),
-        end: null,
-        reason: "Emergency Repair",
-        serviceRapport: Buffer.from("Emergency fix details"),
-        comments: Buffer.from("Replaced filter"),
-        status: "In progress",
-        technicianId: 3,
         machineId: 3,
+        technicianId: 3,
+        status: "InProgress",
+        startTime: "08:00",
+        endTime: "16:00",
+        date: new Date(2025, 8, 19), // September 19, 2025
+        reason: "Emergency Repair",
+        comments: "Replaced filter"
+      },
+      {
+        id: 3,
+        machineId: 1,
+        technicianId: 3,
+        status: "Completed",
+        startTime: "09:00",
+        endTime: "11:00",
+        date: new Date(2025, 2, 1), // March 1, 2025
+        reason: "Regular Maintenance", 
+        comments: "All systems checked and operational"
       },
       {
         id: 3,
@@ -972,6 +983,17 @@ async function main() {
         technicianId: 3,
         machineId: 1  // This is for the machine you're querying
       },
+      {
+        id: 4,
+        machineId: 2,
+        technicianId: 3,
+        status: "Planned",
+        startTime: "13:00",
+        endTime: "15:00",
+        date: new Date(2025, 3, 15), // April 15, 2025
+        reason: "Quarterly Inspection",
+        comments: "Scheduled maintenance"
+      }
     ],
   });
 

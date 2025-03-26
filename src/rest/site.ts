@@ -17,7 +17,7 @@ const router = Router();
 
 /**
  * @swagger
- * /sites:
+ * /api/sites:
  *   get:
  *     summary: Retrieve sites available for the authenticated user
  *     tags:
@@ -90,7 +90,7 @@ router.get(
 
 /**
  * @swagger
- * /sites/locations:
+ * /api/sites/locations:
  *   get:
  *     summary: Retrieve a list of available locations (Managers only)
  *     tags:
@@ -142,7 +142,7 @@ router.get(
 
 /**
  * @swagger
- * /sites/{id}:
+ * /api/sites/{id}:
  *   get:
  *     summary: Retrieve a specific site by ID
  *     tags:
@@ -252,7 +252,7 @@ router.get(
 
 /**
  * @swagger
- * /sites:
+ * /api/sites:
  *   post:
  *     summary: Create a new site (Managers only)
  *     tags:
@@ -332,7 +332,7 @@ router.post(
 
 /**
  * @swagger
- * /sites/{id}:
+ * /api/sites/{id}:
  *   put:
  *     summary: Update an existing site (Managers only)
  *     tags:
@@ -425,7 +425,7 @@ router.put(
 
 /**
  * @swagger
- * /sites/{id}:
+ * /api/sites/{id}:
  *   delete:
  *     summary: Soft delete a site (mark as deleted)
  *     tags:
