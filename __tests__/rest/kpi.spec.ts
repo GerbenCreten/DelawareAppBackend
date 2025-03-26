@@ -416,6 +416,36 @@ describe('KPI API', () => {
             }
         });
 
+        it('should return best sites by production metrics', async () => {
+            const response = await request(app)
+                .get('/api/kpi/bestSites')
+                .set('Authorization', `Bearer ${managerToken}`);
+            
+            expect(response.status).toBe(200);
+            expect(response.body).toBeInstanceOf(Object);
+            
+            // Check that we have site entries
+            const siteKeys = Object.keys(response.body);
+            expect(siteKeys.length).toBeGreaterThan(0);
+            
+            // Check that at least the required sites are present
+            expect(response.body).toHaveProperty('Aalst Factory');
+            expect(response.body).toHaveProperty('Ghent Production');
+            
+            // Verify structure of each site entry
+            for (const siteName of siteKeys) {
+                const site = response.body[siteName];
+                expect(site).toHaveProperty('siteId');
+                expect(site).toHaveProperty('todayProduction');
+                expect(site).toHaveProperty('percentageChange');
+                
+                // Check data types
+                expect(typeof site.siteId).toBe('number');
+                expect(typeof site.todayProduction).toBe('number');
+                expect(typeof site.percentageChange).toBe('number');
+            }
+        });
+
         it('should return best machines for the site', async () => {
             const response = await request(app)
                 .get('/api/kpi/bestMachines?siteId=1&limit=4&scrapOrUnits=false')
@@ -435,6 +465,57 @@ describe('KPI API', () => {
             expect(firstMachine).toHaveProperty('percentageChange');
             expect(firstMachine).toHaveProperty('siteId');
         });
+        it('should return best machines by uptime for the site', async () => {
+            const response = await request(app)
+                .get('/api/kpi/bestMachinesByUptime?siteId=1&limit=4&downtime=false&ascending=false')
+                .set('Authorization', `Bearer ${managerToken}`);
+            expect(response.status).toBe(200);
+            expect(response.body).toBeInstanceOf(Object);
+            
+            // Check that we have machine entries
+            const machineKeys = Object.keys(response.body);
+            expect(machineKeys.length).toBeGreaterThan(0);
+            
+            // Get the first machine entry and check its structure
+            const firstMachineKey = machineKeys[0];
+            const firstMachine = response.body[firstMachineKey];
+            expect(firstMachine).toHaveProperty('machineId');
+            expect(firstMachine).toHaveProperty('todayUptime');
+            expect(firstMachine).toHaveProperty('percentageChange');
+            expect(firstMachine).toHaveProperty('siteId');
+        });
+        
+        it('should return uptime data for machines in the site', async () => {
+            const response = await request(app)
+                .get('/api/kpi/uptime?siteId=1&downtime=false')
+                .set('Authorization', `Bearer ${managerToken}`);
+            expect(response.status).toBe(200);
+            expect(response.body).toBeInstanceOf(Object);
+            
+            // Check that response contains machine codes as keys
+            const machineKeys = Object.keys(response.body);
+            expect(machineKeys.length).toBeGreaterThan(0);
+            
+            // Get the first machine and verify structure
+            const firstMachineKey = machineKeys[0];
+            const machineData = response.body[firstMachineKey];
+            expect(machineData).toBeInstanceOf(Array);
+            expect(machineData.length).toBe(7); // Should have 7 days of data
+            
+            // Check properties of the first data entry
+            if (machineData.length > 0) {
+                const firstEntry = machineData[0];
+                expect(firstEntry).toHaveProperty('date');
+                expect(firstEntry).toHaveProperty('uptime');
+                expect(firstEntry).toHaveProperty('machineId');
+                
+                // Uptime should be a number representing seconds in a day (max 86400)
+                expect(typeof firstEntry.uptime).toBe('number');
+                expect(firstEntry.uptime).toBeGreaterThan(0);
+                expect(firstEntry.uptime).toBeLessThanOrEqual(86400);
+            }
+        });
+        
      });
 
 })
