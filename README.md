@@ -11,7 +11,7 @@
 ## Requirements
 
 - [NodeJS v17 or higher](https://nodejs.org/)
-- [Yarn](https://yarnpkg.com/)
+- [Npm](https://www.npmjs.com/)
 - [MySQL v8](https://dev.mysql.com/downloads/windows/installer/8.0.html) (no Oracle account needed, click the tiny link below the grey box)
 - [MySQL Workbench](https://dev.mysql.com/downloads/workbench/) (no Oracle account needed, click the tiny link below the grey box)
 
