@@ -1,10 +1,13 @@
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../core/password";
+import * as fs from "fs";
+import * as path from "path";
 
 const prisma = new PrismaClient();
 
 async function main() {
   const password_hash = await hashPassword("testpassword123!");
+  const pdfBuffer = fs.readFileSync(path.join(__dirname, "seed.pdf"));
 
   // Seed roles
   await prisma.role.createMany({
@@ -947,7 +950,8 @@ async function main() {
         endTime: "17:00",
         date: new Date(2024, 2, 18), // March 18, 2024
         reason: "Regular Maintenance",
-        comments: "Changed oil"
+        comments: "Changed oil",
+        reportFile: pdfBuffer,
       },
       {
         id: 2,
@@ -958,7 +962,8 @@ async function main() {
         endTime: "16:00",
         date: new Date(2025, 8, 19), // September 19, 2025
         reason: "Emergency Repair",
-        comments: "Replaced filter"
+        comments: "Replaced filter",
+        reportFile: pdfBuffer,
       },
       {
         id: 3,
@@ -969,7 +974,8 @@ async function main() {
         endTime: "11:00",
         date: new Date(2025, 2, 1), // March 1, 2025
         reason: "Regular Maintenance", 
-        comments: "All systems checked and operational"
+        comments: "All systems checked and operational",
+        reportFile: pdfBuffer,
       },
       {
         id: 4,
@@ -980,7 +986,8 @@ async function main() {
         endTime: "15:00",
         date: new Date(2025, 3, 15), // April 15, 2025
         reason: "Quarterly Inspection",
-        comments: "Scheduled maintenance"
+        comments: "Scheduled maintenance",
+        reportFile: pdfBuffer,
       }
     ]
   });

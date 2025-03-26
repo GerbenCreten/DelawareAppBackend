@@ -20,7 +20,7 @@ const router = Router();
 
 /**
  * @swagger
- * /kpis:
+ * /api/pkis:
  *   get:
  *     summary: Retrieve units produced per machine for a specific site
  *     tags:
@@ -97,7 +97,7 @@ router.get(
 
 /**
  * @swagger
- * /kpis/sites:
+ * /api/pkis/sites:
  *   get:
  *     summary: Retrieve units produced per site over the last 7 days
  *     tags:
@@ -154,7 +154,7 @@ router.get(
 
 /**
  * @swagger
- * /kpis/bestSites:
+ * /api/pkis/bestSites:
  *   get:
  *     summary: Retrieve top performing sites based on today's production compared with yesterday
  *     tags:
@@ -209,7 +209,7 @@ router.get(
 
 /**
  * @swagger
- * /kpis/bestMachines:
+ * /api/pkis/bestMachines:
  *   get:
  *     summary: Retrieve top performing machines based on production metrics
  *     tags:
@@ -290,7 +290,7 @@ router.get(
 
 /**
  * @swagger
- * /kpis/uptime:
+ * /api/pkis/uptime:
  *   get:
  *     summary: Retrieve uptime or downtime data for machines at a specific site
  *     tags:
@@ -362,7 +362,7 @@ router.get(
 
 /**
  * @swagger
- * /kpis/bestMachinesByUptime:
+ * /api/pkis/bestMachinesByUptime:
  *   get:
  *     summary: Retrieve top machines ranked by uptime or downtime metrics
  *     tags:
