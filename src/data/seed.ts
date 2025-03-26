@@ -1,13 +1,11 @@
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../core/password";
-import * as fs from "fs";
-import * as path from "path";
 
 const prisma = new PrismaClient();
 
 async function main() {
   const password_hash = await hashPassword("testpassword123!");
-  const pdfBuffer = fs.readFileSync(path.join(__dirname, "seed.pdf"));
+
   // Seed roles
   await prisma.role.createMany({
     data: [
@@ -949,8 +947,7 @@ async function main() {
         endTime: "17:00",
         date: new Date(2024, 2, 18), // March 18, 2024
         reason: "Regular Maintenance",
-        comments: "Changed oil",
-        reportFile: pdfBuffer,
+        comments: "Changed oil"
       },
       {
         id: 2,
@@ -961,8 +958,7 @@ async function main() {
         endTime: "16:00",
         date: new Date(2025, 8, 19), // September 19, 2025
         reason: "Emergency Repair",
-        comments: "Replaced filter",
-        reportFile: pdfBuffer,
+        comments: "Replaced filter"
       },
       {
         id: 3,
@@ -973,19 +969,7 @@ async function main() {
         endTime: "11:00",
         date: new Date(2025, 2, 1), // March 1, 2025
         reason: "Regular Maintenance", 
-        comments: "All systems checked and operational",
-        reportFile: pdfBuffer,
-      },
-      {
-        id: 3,
-        start: new Date(2025, 2, 1), // March 1, 2025
-        end: new Date(2025, 2, 2),   // March 2, 2025
-        reason: "Regular Maintenance",
-        serviceRapport: Buffer.from("Maintenance completed"),
-        comments: Buffer.from("All systems checked"),
-        status: "Completed",
-        technicianId: 3,
-        machineId: 1  // This is for the machine you're querying
+        comments: "All systems checked and operational"
       },
       {
         id: 4,
@@ -996,31 +980,9 @@ async function main() {
         endTime: "15:00",
         date: new Date(2025, 3, 15), // April 15, 2025
         reason: "Quarterly Inspection",
-        comments: "Scheduled maintenance",
-        reportFile: pdfBuffer,
+        comments: "Scheduled maintenance"
       }
-    ],
-  });
-
-  // Create daily indicators for past 7 days for all machines
-  const machines = await prisma.machine.findMany({ select: { id: true } });
-  const dailyIndicatorsData = [];
-  for (const machine of machines) {
-    for (let i = 0; i < 7; i++) {
-      const indicatorDate = new Date();
-      indicatorDate.setHours(0, 0, 0, 0);
-      indicatorDate.setDate(indicatorDate.getDate() - i);
-      dailyIndicatorsData.push({
-        date: indicatorDate,
-        machineId: machine.id,
-        uptime : Math.floor(Math.random() * (86400 - 80000 + 1)) + 80000,
-        unitsProduced: Math.round(200 + (Math.random() - 0.5) * 200), // around 200 ±10
-        scrapProduced: Math.round(Math.random() * 10), // random scrap production
-      });
-    }
-  }
-  await prisma.dailyIndicators.createMany({
-    data: dailyIndicatorsData,
+    ]
   });
 }
 

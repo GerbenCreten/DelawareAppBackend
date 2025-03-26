@@ -81,16 +81,19 @@ CREATE TABLE `Location` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Service` (
+CREATE TABLE `services` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
-    `start` DATETIME(3) NOT NULL,
-    `end` DATETIME(3) NULL,
-    `reason` VARCHAR(191) NOT NULL,
-    `serviceRapport` LONGBLOB NOT NULL,
-    `comments` LONGBLOB NULL,
-    `status` VARCHAR(191) NOT NULL,
-    `technicianId` INTEGER NOT NULL,
     `machineId` INTEGER NOT NULL,
+    `technicianId` INTEGER NOT NULL,
+    `status` VARCHAR(191) NOT NULL,
+    `startTime` VARCHAR(191) NOT NULL,
+    `endTime` VARCHAR(191) NOT NULL,
+    `date` DATETIME(3) NOT NULL,
+    `reason` VARCHAR(191) NOT NULL,
+    `comments` VARCHAR(191) NULL,
+    `reportFile` LONGBLOB NULL,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updatedAt` DATETIME(3) NOT NULL,
 
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -135,10 +138,10 @@ ALTER TABLE `Machine` ADD CONSTRAINT `Machine_startedById_fkey` FOREIGN KEY (`st
 ALTER TABLE `Location` ADD CONSTRAINT `Location_siteId_fkey` FOREIGN KEY (`siteId`) REFERENCES `Site`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Service` ADD CONSTRAINT `Service_technicianId_fkey` FOREIGN KEY (`technicianId`) REFERENCES `User`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `services` ADD CONSTRAINT `services_machineId_fkey` FOREIGN KEY (`machineId`) REFERENCES `Machine`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Service` ADD CONSTRAINT `Service_machineId_fkey` FOREIGN KEY (`machineId`) REFERENCES `Machine`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `services` ADD CONSTRAINT `services_technicianId_fkey` FOREIGN KEY (`technicianId`) REFERENCES `User`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `DailyIndicators` ADD CONSTRAINT `DailyIndicators_machineId_fkey` FOREIGN KEY (`machineId`) REFERENCES `Machine`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;

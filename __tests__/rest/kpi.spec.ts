@@ -11,7 +11,14 @@ describe('KPI API', () => {
     let adminToken: string;
     
     beforeAll(async () => {
-       
+        await prisma.dailyIndicators.deleteMany();
+        await prisma.machine.deleteMany();
+        await prisma.location.deleteMany();
+        await prisma.site.deleteMany();
+
+        await prisma.user.deleteMany();
+        await prisma.role.deleteMany();
+        await prisma.address.deleteMany();
       const passwordhash = await hashPassword("wachtwoord");
   
       app = await setupTestServer();

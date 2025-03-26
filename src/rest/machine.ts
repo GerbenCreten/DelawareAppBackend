@@ -284,7 +284,7 @@ router.get(
  *     summary: Retrieve locations for a given site
  *     tags:
  *       - Machines
- *    security:
+ *     security:
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
