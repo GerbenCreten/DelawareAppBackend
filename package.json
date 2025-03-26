@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "ts-node-dev --respawn src/index.ts",
     "test": "env-cmd -f .env.test jest --runInBand",
+    "test:coverage": "env-cmd -f .env.test jest --runInBand --coverage",
     "initdb": "npx prisma migrate dev --name init",
     "inittestdb": "env-cmd -f .env.test prisma migrate dev --skip-seed"
   },
