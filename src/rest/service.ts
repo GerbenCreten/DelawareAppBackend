@@ -30,7 +30,7 @@ const router = Router();
 
 /**
  * @swagger
- * /rest/service:
+ * /api/service:
  *   get:
  *     summary: Retrieve services by machine ID
  *     tags:
@@ -102,7 +102,7 @@ router.get(
 
 /**
  * @swagger
- * /rest/service/{id}:
+ * /api/service/{id}:
  *   get:
  *     summary: Retrieve a service by ID
  *     tags:
@@ -173,7 +173,7 @@ router.get(
 
 /**
  * @swagger
- * /rest/service:
+ * /api/service:
  *   post:
  *     summary: Create a new service
  *     tags:
@@ -286,7 +286,7 @@ router.post(
 
 /**
  * @swagger
- * /rest/service/{id}:
+ * /api/service/{id}:
  *   put:
  *     summary: Update an existing service
  *     tags:
@@ -426,7 +426,7 @@ router.put(
 
 /**
  * @swagger
- * /rest/service/report/{filename}:
+ * /api/service/report/{filename}:
  *   get:
  *     summary: Retrieve a PDF report file
  *     tags:

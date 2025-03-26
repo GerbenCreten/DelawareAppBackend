@@ -13,14 +13,11 @@ const router = Router();
 
 /**
  * @swagger
- * tags:
+ *  tags:
  *   - name: Users
  *     description: API endpoints for managing users
- */
-
-/**
- * @swagger
- * /users/login:
+ * 
+ * /api/users/login:
  *   post:
  *     summary: Login a user
  *     tags:
@@ -78,7 +75,7 @@ router.post(
 
 /**
  * @swagger
- * /users/technicians:
+ * /api/users/technicians:
  *   get:
  *     summary: Retrieve a list of technicians
  *     tags:
@@ -131,7 +128,7 @@ router.get(
 
 /**
  * @swagger
- * /users/pages/{id}:
+ * /api/users/pages/{id}:
  *   get:
  *     summary: Retrieve users with roles based on page number
  *     tags:
@@ -204,7 +201,7 @@ router.get(
 
 /**
  * @swagger
- * /users:
+ * /api/users:
  *   post:
  *     summary: Create a new user
  *     tags:
@@ -304,7 +301,7 @@ router.post(
 
 /**
  * @swagger
- * /users/search:
+ * /api/users/search:
  *   post:
  *     summary: Search for users based on criteria
  *     tags:
@@ -389,7 +386,7 @@ router.post(
 
 /**
  * @swagger
- * /users/responsible:
+ * /api/users/responsible:
  *   get:
  *     summary: Retrieve a list of responsible users
  *     tags:
@@ -442,7 +439,7 @@ router.get(
 
 /**
  * @swagger
- * /users/me:
+ * /api/users/me:
  *   get:
  *     summary: Retrieve the authenticated user's profile
  *     tags:
@@ -479,7 +476,7 @@ router.get(
 
 /**
  * @swagger
- * /users/{id}:
+ * /api/users/{id}:
  *   get:
  *     summary: Retrieve a user's details by ID
  *     tags:
@@ -561,7 +558,7 @@ router.get(
 
 /**
  * @swagger
- * /users/{id}:
+ * /api/users/{id}:
  *   put:
  *     summary: Update a user's details by ID
  *     tags:
