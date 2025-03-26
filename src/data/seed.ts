@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../core/password";
+import { uptime } from "process";
 
 const prisma = new PrismaClient();
 
@@ -972,6 +973,17 @@ async function main() {
         comments: "All systems checked and operational"
       },
       {
+        id: 3,
+        start: new Date(2025, 2, 1), // March 1, 2025
+        end: new Date(2025, 2, 2),   // March 2, 2025
+        reason: "Regular Maintenance",
+        serviceRapport: Buffer.from("Maintenance completed"),
+        comments: Buffer.from("All systems checked"),
+        status: "Completed",
+        technicianId: 3,
+        machineId: 1  // This is for the machine you're querying
+      },
+      {
         id: 4,
         machineId: 2,
         technicianId: 3,
@@ -982,7 +994,28 @@ async function main() {
         reason: "Quarterly Inspection",
         comments: "Scheduled maintenance"
       }
-    ]
+    ],
+  });
+
+  // Create daily indicators for past 7 days for all machines
+  const machines = await prisma.machine.findMany({ select: { id: true } });
+  const dailyIndicatorsData = [];
+  for (const machine of machines) {
+    for (let i = 0; i < 7; i++) {
+      const indicatorDate = new Date();
+      indicatorDate.setHours(0, 0, 0, 0);
+      indicatorDate.setDate(indicatorDate.getDate() - i);
+      dailyIndicatorsData.push({
+        date: indicatorDate,
+        machineId: machine.id,
+        uptime : Math.floor(Math.random() * (86400 - 80000 + 1)) + 80000,
+        unitsProduced: Math.round(200 + (Math.random() - 0.5) * 200), // around 200 ±10
+        scrapProduced: Math.round(Math.random() * 10), // random scrap production
+      });
+    }
+  }
+  await prisma.dailyIndicators.createMany({
+    data: dailyIndicatorsData,
   });
 }
 

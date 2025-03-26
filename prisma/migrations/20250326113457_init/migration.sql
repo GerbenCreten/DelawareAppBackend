@@ -96,24 +96,13 @@ CREATE TABLE `Service` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Uptime` (
-    `id` INTEGER NOT NULL AUTO_INCREMENT,
-    `startedAt` DATETIME(3) NOT NULL,
-    `startedBy` INTEGER NOT NULL,
-    `endedAt` DATETIME(3) NULL,
-    `endedBy` INTEGER NULL,
-    `machineId` INTEGER NOT NULL,
-
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
 CREATE TABLE `DailyIndicators` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `date` DATETIME(3) NOT NULL,
-    `uptimeId` INTEGER NOT NULL,
     `unitsProduced` INTEGER NOT NULL,
     `scrapProduced` INTEGER NOT NULL,
+    `uptime` INTEGER NOT NULL,
+    `machineId` INTEGER NOT NULL,
 
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -152,13 +141,4 @@ ALTER TABLE `Service` ADD CONSTRAINT `Service_technicianId_fkey` FOREIGN KEY (`t
 ALTER TABLE `Service` ADD CONSTRAINT `Service_machineId_fkey` FOREIGN KEY (`machineId`) REFERENCES `Machine`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Uptime` ADD CONSTRAINT `Uptime_startedBy_fkey` FOREIGN KEY (`startedBy`) REFERENCES `User`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `Uptime` ADD CONSTRAINT `Uptime_endedBy_fkey` FOREIGN KEY (`endedBy`) REFERENCES `User`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `Uptime` ADD CONSTRAINT `Uptime_machineId_fkey` FOREIGN KEY (`machineId`) REFERENCES `Machine`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `DailyIndicators` ADD CONSTRAINT `DailyIndicators_uptimeId_fkey` FOREIGN KEY (`uptimeId`) REFERENCES `Uptime`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `DailyIndicators` ADD CONSTRAINT `DailyIndicators_machineId_fkey` FOREIGN KEY (`machineId`) REFERENCES `Machine`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
