@@ -79,7 +79,7 @@ describe('KPI API', () => {
         await prisma.dailyIndicators.deleteMany();
     });
 
-    describe('GET /api/kpi unauthorized', () => {
+    describe('GET /api/kpi/* unauthorized', () => {
         it('should return 401 for unauthorized users', async () => {
             const response = await request(app).get('/api/kpi');
             expect(response.status).toBe(401);
@@ -110,7 +110,7 @@ describe('KPI API', () => {
             expect(response.status).toBe(401);
         });
     });
-    describe('GET /api/kpi access denied', () => {
+    describe('GET /api/kpi/* access denied', () => {
         it("should return 403", async () => {
           const res = await request(app)
             .get("/api/kpi?siteId=1&scrapOrUnits=true")
@@ -160,4 +160,33 @@ describe('KPI API', () => {
             expect(res.status).toBe(403);
         });
       });
+    describe('GET /api/kpi/* site not found', () => {
+        it('should return 404 for /api/kpi', async () => {
+            const response = await request(app)
+                .get('/api/kpi?siteId=999&scrapOrUnits=true')
+                .set('Authorization', `Bearer ${managerToken}`);
+            expect(response.status).toBe(404);
+        });
+        it('should return 404 for /api/kpi/bestMachines', async () => {
+            const response = await request(app)
+            .get('/api/kpi/bestMachines?siteId=999')
+            .set('Authorization', `Bearer ${managerToken}`);
+            expect(response.status).toBe(404);
+        });
+
+        it('should return 404 for /api/kpi/uptime', async () => {
+            const response = await request(app)
+            .get('/api/kpi/uptime?siteId=999&downtime=false')
+            .set('Authorization', `Bearer ${managerToken}`);
+            expect(response.status).toBe(404);
+        });
+
+        it('should return 404 for /api/kpi/bestMachinesByUptime', async () => {
+            const response = await request(app)
+            .get('/api/kpi/bestMachinesByUptime?siteId=999&limit=4&downtime=false&ascending=false')
+            .set('Authorization', `Bearer ${managerToken}`);
+            expect(response.status).toBe(404);
+        });
+       
+    });
 })
