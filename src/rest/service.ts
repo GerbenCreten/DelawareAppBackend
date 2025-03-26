@@ -35,6 +35,8 @@ const router = Router();
  *     summary: Retrieve services by machine ID
  *     tags:
  *       - Service
+ *     security:
+ *       - bearerAuth: []
  *     description: >
  *       Retrieves services for a given machine. The query parameter "machineId" (number) is required.
  *       The response includes the next planned service, the last completed service, and an array of all services.
@@ -70,6 +72,8 @@ const router = Router();
  *               properties:
  *                 message:
  *                   type: string
+ *       403:
+ *         description: Forbidden.
  *       500:
  *         description: Internal Server Error.
  *         content:
@@ -107,6 +111,8 @@ router.get(
  *     summary: Retrieve a service by ID
  *     tags:
  *       - Service
+ *     security:
+ *       - bearerAuth: []
  *     description: >
  *       Retrieves a specific service by its ID provided as a path parameter.
  *     parameters:
@@ -132,6 +138,8 @@ router.get(
  *               properties:
  *                 message:
  *                   type: string
+ *       403:
+ *         description: Forbidden.
  *       404:
  *         description: Service not found.
  *         content:
@@ -178,6 +186,8 @@ router.get(
  *     summary: Create a new service
  *     tags:
  *       - Service
+ *     security:
+ *       - bearerAuth: []
  *     description: >
  *       Creates a new service entry. The request must be sent as multipart/form-data,
  *       including a PDF file (under the "report" field) along with service details.
@@ -242,6 +252,8 @@ router.get(
  *               properties:
  *                 message:
  *                   type: string
+ *       403:
+ *         description: Forbidden.
  *       500:
  *         description: Internal Server Error.
  *         content:
@@ -291,6 +303,8 @@ router.post(
  *     summary: Update an existing service
  *     tags:
  *       - Service
+ *     security:
+ *       - bearerAuth: []
  *     description: >
  *       Updates an existing service entry. The request should be sent as multipart/form-data.
  *       A new PDF report file is optional; if not provided, the existing file remains unchanged.
@@ -357,6 +371,8 @@ router.post(
  *               properties:
  *                 message:
  *                   type: string
+ *       403:
+ *         description: Forbidden.
  *       404:
  *         description: Service not found.
  *         content:
@@ -431,6 +447,8 @@ router.put(
  *     summary: Retrieve a PDF report file
  *     tags:
  *       - Service
+ *     security:
+ *       - bearerAuth: []
  *     description: >
  *       Retrieves a PDF report file from the server by its filename.
  *       If the file exists in the uploads directory, it is sent as a response.
@@ -449,6 +467,8 @@ router.put(
  *             schema:
  *               type: string
  *               format: binary
+ *       403:
+ *         description: Forbidden.
  *       404:
  *         description: Report file not found.
  *         content:

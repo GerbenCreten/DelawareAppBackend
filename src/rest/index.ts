@@ -6,6 +6,16 @@ import userRouter from './user';
 import { requireAuthentication } from '../core/auth';
 import serviceRouter from './service';
 
+
+/**
+ * @swagger
+ * components:
+ *  securitySchemes:
+ *    bearerAuth: # arbitrary name for the security scheme
+ *      type: http
+ *      scheme: bearer
+ *      bearerFormat: JWT # optional, arbitrary value for documentation purposes
+ */
 export default function installRest(app: Express) {
     app.use("/api/health", healthRouter);
     app.use("/api/sites", requireAuthentication, siteRouter);
