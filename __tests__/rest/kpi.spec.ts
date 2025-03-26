@@ -3,6 +3,7 @@ import { prisma } from '../../src/data';
 import { setupTestServer } from '../helpers/setupTestServer';
 import { createTestUser } from '../helpers/createTestUser';
 import { hashPassword } from '../../src/core/password';
+import { after } from 'node:test';
 
 describe('KPI API', () => {
     let app: any;
@@ -55,11 +56,12 @@ describe('KPI API', () => {
                 dateOfBirth: new Date("1992-01-01"),
                 phone: "+3247012342",
                 status: true,
-                addressId: 2,
+                addressId: 1,
                 roleId: 1, // Manager
               },
         ]
       });
+      
   
       const loginResponseAdmin = await request(app)
         .post('/api/users/login')
@@ -70,4 +72,92 @@ describe('KPI API', () => {
         .send({ email: "user2@example.com", password: "wachtwoord" });
       managerToken = loginResponseManager.body.token;
     });
+    afterAll(async () => {
+        await prisma.user.deleteMany();
+        await prisma.role.deleteMany();
+        await prisma.address.deleteMany();
+        await prisma.dailyIndicators.deleteMany();
+    });
+
+    describe('GET /api/kpi unauthorized', () => {
+        it('should return 401 for unauthorized users', async () => {
+            const response = await request(app).get('/api/kpi');
+            expect(response.status).toBe(401);
+        });
+
+        it('should return 401 for unauthorized users on /api/kpi/sites', async () => {
+            const response = await request(app).get('/api/kpi/sites');
+            expect(response.status).toBe(401);
+        });
+
+        it('should return 401 for unauthorized users on /api/kpi/bestSites', async () => {
+            const response = await request(app).get('/api/kpi/bestSites');
+            expect(response.status).toBe(401);
+        });
+
+        it('should return 401 for unauthorized users on /api/kpi/bestMachines', async () => {
+            const response = await request(app).get('/api/kpi/bestMachines');
+            expect(response.status).toBe(401);
+        });
+
+        it('should return 401 for unauthorized users on /api/kpi/uptime', async () => {
+            const response = await request(app).get('/api/kpi/uptime');
+            expect(response.status).toBe(401);
+        });
+
+        it('should return 401 for unauthorized users on /api/kpi/bestMachinesByUptime', async () => {
+            const response = await request(app).get('/api/kpi/bestMachinesByUptime');
+            expect(response.status).toBe(401);
+        });
+    });
+    describe('GET /api/kpi access denied', () => {
+        it("should return 403", async () => {
+          const res = await request(app)
+            .get("/api/kpi?siteId=1&scrapOrUnits=true")
+            .set("Authorization", `Bearer ${adminToken}`);
+          expect(res.status).toBe(403);
+        });
+
+        it("should return 403 for /api/kpi", async () => {
+            const res = await request(app)
+                .get("/api/kpi?siteId=1&scrapOrUnits=true")
+                .set("Authorization", `Bearer ${adminToken}`);
+            expect(res.status).toBe(403);
+        });
+    
+        it("should return 403 for /api/kpi/sites", async () => {
+            const res = await request(app)
+                .get("/api/kpi/sites")
+                .set("Authorization", `Bearer ${adminToken}`);
+            expect(res.status).toBe(403);
+        });
+    
+        it("should return 403 for /api/kpi/bestSites", async () => {
+            const res = await request(app)
+                .get("/api/kpi/bestSites")
+                .set("Authorization", `Bearer ${adminToken}`);
+            expect(res.status).toBe(403);
+        });
+    
+        it("should return 403 for /api/kpi/bestMachines", async () => {
+            const res = await request(app)
+                .get("/api/kpi/bestMachines?siteId=1&limit=4&scrapOrUnits=false")
+                .set("Authorization", `Bearer ${adminToken}`);
+            expect(res.status).toBe(403);
+        });
+    
+        it("should return 403 for /api/kpi/uptime", async () => {
+            const res = await request(app)
+                .get("/api/kpi/uptime?siteId=1&downtime=false")
+                .set("Authorization", `Bearer ${adminToken}`);
+            expect(res.status).toBe(403);
+        });
+    
+        it("should return 403 for /api/kpi/bestMachinesByUptime", async () => {
+            const res = await request(app)
+                .get("/api/kpi/bestMachinesByUptime?siteId=1&limit=4&downtime=false&ascending=false")
+                .set("Authorization", `Bearer ${adminToken}`);
+            expect(res.status).toBe(403);
+        });
+      });
 })

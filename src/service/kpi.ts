@@ -8,6 +8,11 @@ export async function getUnitsProducedPerMachine(
   scrapOrUnits: boolean // false = units, true = scrap
 ) {
   try {
+    getLogger().info("checking role" + user.role);
+    if (user.role === "Manager") {
+    } else {
+      throw ServiceError.forbidden("Unauthorized role");
+    }
     const siteExists = await prisma.site.findUnique({ where: { id: siteId } });
     if (!siteExists) {
       throw ServiceError.notFound("Site not found");
@@ -17,11 +22,7 @@ export async function getUnitsProducedPerMachine(
         siteId: siteId,
       },
     };
-    getLogger().info("checking role" + user.role);
-    if (user.role === "Manager") {
-    } else {
-      throw ServiceError.unauthorized("Unauthorized role");
-    }
+   
     
     // Calculate date 7 days ago
     const sevenDaysAgo = new Date();
@@ -81,9 +82,8 @@ export async function getUnitsProducedPerSite(
 ) {
   try {
     // Check user authorization
-    getLogger().info("checking role: " + user.role);
     if (user.role !== "Manager") {
-      throw ServiceError.unauthorized("Unauthorized role");
+      throw ServiceError.forbidden("Unauthorized role");
     }
     
     // Calculate date 7 days ago
@@ -153,9 +153,8 @@ export async function getTopPerformingSites(
 ) {
   try {
     // Check user authorization
-    getLogger().info("checking role: " + user.role);
     if (user.role !== "Manager") {
-      throw ServiceError.unauthorized("Unauthorized role");
+      throw ServiceError.forbidden("Unauthorized role");
     }
     
     // Define time windows
@@ -239,9 +238,8 @@ export async function getTopPerformingMachines(
 ) {
   try {
     // Check user authorization
-    getLogger().info("checking role: " + user.role);
     if (user.role !== "Manager") {
-      throw ServiceError.unauthorized("Unauthorized role");
+      throw ServiceError.forbidden("Unauthorized role");
     }
     
     // Define time windows
@@ -339,9 +337,8 @@ export async function getTopMachinesByUptime(
 ) {
   try {
     // Check user authorization
-    getLogger().info("checking role: " + user.role);
     if (user.role !== "Manager") {
-      throw ServiceError.unauthorized("Unauthorized role");
+      throw ServiceError.forbidden("Unauthorized role");
     }
     
     // Define time windows
@@ -443,16 +440,16 @@ export async function getUptimeOrDowntime(
   downtime: boolean = false // false = uptime, true = downtime
 ) {
   try {
+    if (user.role !== "Manager") {
+      throw ServiceError.forbidden("Unauthorized role");
+    }
+    
     // Check if site exists
     const siteExists = await prisma.site.findUnique({ where: { id: siteId } });
     if (!siteExists) {
       throw ServiceError.notFound("Site not found");
     }
-    getLogger().info("checking role " + user.role);
-    if (user.role !== "Manager") {
-      throw ServiceError.unauthorized("Unauthorized role");
-    }
-    
+  
     // Calculate date 7 days ago
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);

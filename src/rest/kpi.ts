@@ -83,8 +83,10 @@ router.get(
             return res.status(201).json(kpis);
 
         } catch (error: any) {
-            if (error.isForbidden) return res.status(403).json({ message: error.message });
-            if (error.isNotFound) return res.status(404).json({ message: error.message });
+          if (error instanceof ServiceError && error.code === "FORBIDDEN") {
+            return res.status(403).json({ message: error.message });
+          }
+                      if (error.isNotFound) return res.status(404).json({ message: error.message });
             return res.status(500).json({ message: "Internal Server Error" });
 
         }
@@ -140,8 +142,9 @@ router.get(
             return res.status(201).json(kpis);
 
         } catch (error: any) {
-            if (error.isForbidden) return res.status(403).json({ message: error.message });
-            if (error.isNotFound) return res.status(404).json({ message: error.message });
+          if (error instanceof ServiceError && error.code === "FORBIDDEN") {
+            return res.status(403).json({ message: error.message });
+          }            if (error.isNotFound) return res.status(404).json({ message: error.message });
             return res.status(500).json({ message: "Internal Server Error" });
 
         }
@@ -194,8 +197,9 @@ router.get(
             return res.status(201).json(kpis);
 
         } catch (error: any) {
-            if (error.isForbidden) return res.status(403).json({ message: error.message });
-            if (error.isNotFound) return res.status(404).json({ message: error.message });
+          if (error instanceof ServiceError && error.code === "FORBIDDEN") {
+            return res.status(403).json({ message: error.message });
+          }            if (error.isNotFound) return res.status(404).json({ message: error.message });
             return res.status(500).json({ message: "Internal Server Error" });
 
         }
@@ -276,8 +280,9 @@ router.get(
             const kpis = await kpiService.getTopPerformingMachines(user, siteId, limit, scrapOrUnits);
             return res.status(200).json(kpis);
         } catch (error: any) {
-            if (error.isForbidden) return res.status(403).json({ message: error.message });
-            if (error.isNotFound) return res.status(404).json({ message: error.message });
+          if (error instanceof ServiceError && error.code === "FORBIDDEN") {
+            return res.status(403).json({ message: error.message });
+          }            if (error.isNotFound) return res.status(404).json({ message: error.message });
             return res.status(500).json({ message: "Internal Server Error" });
         }
     })
@@ -347,8 +352,9 @@ router.get(
       const result = await kpiService.getUptimeOrDowntime(user, siteId, downtime);
       return res.status(200).json(result);
     } catch (error: any) {
-      if (error.isForbidden) return res.status(403).json({ message: error.message });
-      if (error.isNotFound) return res.status(404).json({ message: error.message });
+      if (error instanceof ServiceError && error.code === "FORBIDDEN") {
+        return res.status(403).json({ message: error.message });
+      }      if (error.isNotFound) return res.status(404).json({ message: error.message });
       return res.status(500).json({ message: "Internal Server Error" });
     }
   })
@@ -435,8 +441,9 @@ router.get(
       const kpis = await kpiService.getTopMachinesByUptime(user, siteId, limit, downtime, ascending);
       return res.status(200).json(kpis);
     } catch (error: any) {
-      if (error.isForbidden) return res.status(403).json({ message: error.message });
-      if (error.isNotFound) return res.status(404).json({ message: error.message });
+      if (error instanceof ServiceError && error.code === "FORBIDDEN") {
+        return res.status(403).json({ message: error.message });
+      }      if (error.isNotFound) return res.status(404).json({ message: error.message });
       return res.status(500).json({ message: "Internal Server Error" });
     }
   })
