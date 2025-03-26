@@ -3,6 +3,7 @@ import healthRouter from './health';
 import siteRouter from './site';
 import machineRouter from './machine';
 import userRouter from './user';
+import kpiRouter from './kpi';
 import { requireAuthentication } from '../core/auth';
 import serviceRouter from './service';
 
@@ -22,4 +23,5 @@ export default function installRest(app: Express) {
     app.use("/api/machines", requireAuthentication, machineRouter);
     app.use('/api/services', requireAuthentication, serviceRouter);
     app.use("/api/users", userRouter);
+    app.use("/api/kpi", requireAuthentication, kpiRouter);
 }
