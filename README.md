@@ -39,7 +39,7 @@ AUTH_JWT_SECRET=<YOUR-JWT-SECRET>
 
 - Install all dependencies: `npm install`
 - Make sure a `.env` exists (see above) or set the environment variables in your production environment
-- Run the migrations: `npx prisma migrate deploy`
+- Run the migrations: `npm run initdb`
 - Build the project: `npm run build`
 - Start the production server: `node build/src/index.ts`
 
