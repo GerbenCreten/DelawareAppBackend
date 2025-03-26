@@ -43,7 +43,7 @@ const router = Router();
  *           type: boolean
  *           example: false
  *     responses:
- *       201:
+ *       200:
  *         description: Units or scrap produced per machine over the last 7 days
  *         content:
  *           application/json:
@@ -80,7 +80,7 @@ router.get(
         const scrapOrUnits = req.query.scrapOrUnits === "true";
         try {
             const kpis = await kpiService.getUnitsProducedPerMachine(user, siteId,scrapOrUnits);
-            return res.status(201).json(kpis);
+            return res.status(200).json(kpis);
 
         } catch (error: any) {
           if (error instanceof ServiceError && error.code === "FORBIDDEN") {
@@ -105,7 +105,7 @@ router.get(
  *     security:
  *       - bearerAuth: []
  *     responses:
- *       201:
+ *       200:
  *         description: Units produced per site over the last 7 days
  *         content:
  *           application/json:
@@ -139,7 +139,7 @@ router.get(
         const user = (req as any).user;
         try {
             const kpis = await kpiService.getUnitsProducedPerSite(user);
-            return res.status(201).json(kpis);
+            return res.status(200).json(kpis);
 
         } catch (error: any) {
           if (error instanceof ServiceError && error.code === "FORBIDDEN") {
@@ -162,7 +162,7 @@ router.get(
  *     security:
  *       - bearerAuth: []
  *     responses:
- *       201:
+ *       200:
  *         description: Top performing sites with their production statistics
  *         content:
  *           application/json:
@@ -194,7 +194,7 @@ router.get(
         const user = (req as any).user;
         try {
             const kpis = await kpiService.getTopPerformingSites(user);
-            return res.status(201).json(kpis);
+            return res.status(200).json(kpis);
 
         } catch (error: any) {
           if (error instanceof ServiceError && error.code === "FORBIDDEN") {

@@ -206,9 +206,41 @@ describe('KPI API', () => {
                 startedAt: new Date(),
                 startedById: 3,
             },
+            {
+                id: 9,
+                code: "MACH-009",
+                status: "Idle",
+                productionStatus: "Healthy",
+                productionInfo: "Standby Mode",
+                technicianId: 3,
+                siteId: 2,
+                locationId: 1,
+                lastService: null,
+                nextService: null,
+                startedAt: new Date(),
+                startedById: 3,
+            },
         ],
     });
-  
+    const machines = await prisma.machine.findMany({ select: { id: true } });
+    const dailyIndicatorsData = [];
+    for (const machine of machines) {
+      for (let i = 0; i < 7; i++) {
+        const indicatorDate = new Date();
+        indicatorDate.setHours(0, 0, 0, 0);
+        indicatorDate.setDate(indicatorDate.getDate() - i);
+        dailyIndicatorsData.push({
+          date: indicatorDate,
+          machineId: machine.id,
+          uptime : Math.floor(Math.random() * (86400 - 80000 + 1)) + 80000,
+          unitsProduced: Math.round(200 + (Math.random() - 0.5) * 200), // around 200 ±10
+          scrapProduced: Math.round(Math.random() * 10), // random scrap production
+        });
+      }
+    }
+    await prisma.dailyIndicators.createMany({
+      data: dailyIndicatorsData,
+    });
       const loginResponseAdmin = await request(app)
         .post('/api/users/login')
         .send({ email: "gerben@gmail.com", password: "wachtwoord" });
@@ -339,5 +371,50 @@ describe('KPI API', () => {
         });
        
     });
+     describe('GET /api/kpi/*', () => {
+        it('should return KPI data for the site', async () => {
+            const response = await request(app)
+                .get('/api/kpi?siteId=1&scrapOrUnits=true')
+                .set('Authorization', `Bearer ${managerToken}`);
+            expect(response.status).toBe(200);
+            
+            // Check structure: response should have machine codes as keys
+            expect(Object.keys(response.body).length).toBeGreaterThan(0);
+            
+            // Test first machine in response
+            const firstMachineCode = Object.keys(response.body)[0];
+            expect(response.body[firstMachineCode]).toBeInstanceOf(Array);
+            
+            // Check the structure of machine data
+            if (response.body[firstMachineCode].length > 0) {
+                const firstEntry = response.body[firstMachineCode][0];
+                expect(firstEntry).toHaveProperty('date');
+                expect(firstEntry).toHaveProperty('machineId');
+                expect(firstEntry).toHaveProperty('scrapProduced');
+            }
+        });
+        it('should return KPI data for the sites', async () => {
+            const response = await request(app)
+                .get('/api/kpi/sites')
+                .set('Authorization', `Bearer ${managerToken}`);
+            expect(response.status).toBe(200);
+            expect(response.body).toBeInstanceOf(Object);
+            
+            // Check that response contains site names as keys
+            expect(Object.keys(response.body).length).toBeGreaterThan(0);
+            expect(response.body).toHaveProperty('Aalst Factory');
+            expect(response.body).toHaveProperty('Ghent Production');
+            
+            // Check data structure for a site
+            const siteData = response.body['Aalst Factory'];
+            expect(siteData).toBeInstanceOf(Array);
+            if (siteData.length > 0) {
+                const firstEntry = siteData[0];
+                expect(firstEntry).toHaveProperty('date');
+                expect(firstEntry).toHaveProperty('siteId');
+                expect(firstEntry).toHaveProperty('unitsProduced');
+            }
+        });
+     });
 
 })
