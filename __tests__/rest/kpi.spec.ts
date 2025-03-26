@@ -415,6 +415,26 @@ describe('KPI API', () => {
                 expect(firstEntry).toHaveProperty('unitsProduced');
             }
         });
+
+        it('should return best machines for the site', async () => {
+            const response = await request(app)
+                .get('/api/kpi/bestMachines?siteId=1&limit=4&scrapOrUnits=false')
+                .set('Authorization', `Bearer ${managerToken}`);
+            expect(response.status).toBe(200);
+            expect(response.body).toBeInstanceOf(Object);
+            
+            // Verify that we have machine entries
+            const machineKeys = Object.keys(response.body);
+            expect(machineKeys.length).toBeGreaterThan(0);
+            
+            // Check structure of a machine entry
+            const firstMachineKey = machineKeys[0];
+            const firstMachine = response.body[firstMachineKey];
+            expect(firstMachine).toHaveProperty('machineId');
+            expect(firstMachine).toHaveProperty('todayProduction');
+            expect(firstMachine).toHaveProperty('percentageChange');
+            expect(firstMachine).toHaveProperty('siteId');
+        });
      });
 
 })
