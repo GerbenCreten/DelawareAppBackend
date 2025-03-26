@@ -991,6 +991,25 @@ async function main() {
       }
     ]
   });
+  const machines = await prisma.machine.findMany({ select: { id: true } });
+  const dailyIndicatorsData = [];
+  for (const machine of machines) {
+    for (let i = 0; i < 7; i++) {
+      const indicatorDate = new Date();
+      indicatorDate.setHours(0, 0, 0, 0);
+      indicatorDate.setDate(indicatorDate.getDate() - i);
+      dailyIndicatorsData.push({
+        date: indicatorDate,
+        machineId: machine.id,
+        uptime : Math.floor(Math.random() * (86400 - 80000 + 1)) + 80000,
+        unitsProduced: Math.round(200 + (Math.random() - 0.5) * 200), // around 200 ±10
+        scrapProduced: Math.round(Math.random() * 10), // random scrap production
+      });
+    }
+  }
+  await prisma.dailyIndicators.createMany({
+    data: dailyIndicatorsData,
+  });
 }
 
 main()
