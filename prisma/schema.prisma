@@ -50,6 +50,7 @@ model User {
   services        Service[]
   machines        Machine[] @relation("TechnicianMachines")
   machinesStarted Machine[] @relation("MachineStartedBy")
+  notifications Notification[]
 }
 
 model Role {
@@ -79,6 +80,7 @@ model Machine {
   //uptimes          Uptime[]
   dailyIndicators  DailyIndicators[]
   services         Service[]
+  notifications    Notification[]
 }
 
 model Location {
@@ -108,7 +110,7 @@ model Service {
 
   machine    Machine @relation(fields: [machineId], references: [id])
   technician User    @relation(fields: [technicianId], references: [id])
-
+  notifications    Notification[]
   @@map("services")
 }
 
@@ -135,4 +137,30 @@ model DailyIndicators {
   uptime Int // Uptime in seconds (0 - 86400)
   machineId    Int
   machine     Machine @relation(fields: [machineId], references: [id])
+}
+
+model Notification {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id])
+  type        String    // e.g., "ServiceUpdated", "MachineFailed", etc.
+  text        String
+  status      NotificationStatus @default(NEW)
+  createdAt   DateTime  @default(now())
+  readAt      DateTime? // Nullable: if null, not read yet
+  link        String?   // Optional: link to the page
+
+  // Optional foreign keys for linking to entities
+  machineId   Int?      
+  machine     Machine?  @relation(fields: [machineId], references: [id])
+  serviceId   Int?
+  service     Service?  @relation(fields: [serviceId], references: [id])
+
+  @@index([userId, status])
+}
+
+enum NotificationStatus {
+  NEW
+  UNREAD
+  READ
 }
