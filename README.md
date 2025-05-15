@@ -56,3 +56,185 @@ This server will create the given database when the server is started.
 - Run the tests with coverage: `npm test:coverage`
   - This will generate a coverage report in the `__tests__/coverage` folder.
   - Open `__tests__/coverage/lcov-report/index.html` in your browser to see the coverage report.
+
+
+# The DB code for mariaDB
+
+the code for DB simulation
+```mariaDB
+
+DELIMITER $$
+CREATE PROCEDURE UpdateDailyProduction()
+BEGIN
+    -- Ensure every machine has an entry for today, excluding machines with 'Stopped' status
+    INSERT INTO DailyIndicators (date, machineId, unitsProduced, scrapProduced, uptime)
+    SELECT CURDATE(), m.id, 0, 0, 0
+    FROM Machine m
+    WHERE NOT EXISTS (
+        SELECT 1 FROM DailyIndicators d
+        WHERE d.machineId = m.id AND d.date = CURDATE()
+    )
+    AND m.status != 'Stopped';  -- Only insert for machines not stopped
+
+    -- Update today's production data, excluding machines with status 'Stopped'
+    UPDATE DailyIndicators
+    SET 
+        unitsProduced = unitsProduced + FLOOR(5 + (RAND() * 500)), 
+        scrapProduced = scrapProduced + FLOOR(RAND() * 21)
+    WHERE date = CURDATE()
+    AND machineId NOT IN (SELECT id FROM Machine WHERE status = 'Stopped');  -- Skip machines with status 'Stopped'
+END $$
+
+DELIMITER ;
+
+
+DROP EVENT IF EXISTS UpdateProductionEvent;
+
+DELIMITER $$
+
+CREATE EVENT UpdateProductionEvent
+ON SCHEDULE EVERY 1 DAY
+STARTS CURRENT_TIMESTAMP
+DO
+BEGIN
+    CALL UpdateDailyProduction();
+END$$
+
+DELIMITER ;
+
+
+--  Show running events to verify
+SHOW EVENTS;
+```
+
+```mariaDB
+ELIMITER $$
+
+-- Event: Check KPIs below 50% every day
+CREATE EVENT CheckKPIThreshold
+ON SCHEDULE EVERY 1 DAY
+DO
+BEGIN
+    INSERT INTO Notification (userId, type, text, machineId)
+    SELECT m.technicianId, 'KPI_Failure', 
+           CONCAT('KPI for Machine with code ', m.code, ' has been below 50% for 24 hours.'),
+           m.id
+    FROM dailyindicators k
+    JOIN Machine m ON k.machineId = m.id
+    WHERE k.value < 50
+      AND k.timestamp <= NOW() - INTERVAL 24 HOUR
+      AND NOT EXISTS (
+          SELECT 1 FROM Notification n
+          WHERE n.type = 'KPI_Failure' 
+            AND n.userId = m.technicianId 
+            AND n.text LIKE CONCAT('%', m.code, '%')
+      );
+END$$
+
+-- Trigger: Notify on machine status change
+
+
+CREATE TRIGGER MachineStatusChange
+AFTER UPDATE ON Machine
+FOR EACH ROW
+BEGIN
+    IF OLD.status != NEW.status THEN
+        IF UPPER(NEW.status) = 'RUNNING' THEN
+            INSERT INTO Notification (userId, type, text, machineId)
+            VALUES (
+                NEW.technicianId,
+                'Machine_Start',
+                CONCAT('Machine with code ', NEW.code, ' is now running.'),
+                NEW.id
+            );
+        ELSEIF UPPER(NEW.status) = 'STOPPED' THEN
+            INSERT INTO Notification (userId, type, text, machineId)
+            VALUES (
+                NEW.technicianId,
+                'Machine_Stop',
+                CONCAT('Machine with code ', NEW.code, ' has stopped.'),
+                NEW.id
+            );
+        END IF;
+    END IF;
+END$$
+
+
+-- Event: Check maintenance due
+CREATE EVENT CheckMaintenanceDue
+ON SCHEDULE EVERY 1 DAY
+DO
+BEGIN
+    INSERT INTO Notification (userId, type, text, machineId)
+    SELECT m.technicianId, 'Maintenance', 
+           CONCAT('Maintenance is due for Machine with code ', m.code, '.'),
+           m.id
+    FROM Machine m
+    WHERE m.nextService <= NOW()
+      AND NOT EXISTS (
+          SELECT 1 FROM Notification n
+          WHERE n.type = 'Maintenance' 
+            AND n.userId = m.technicianId 
+            AND n.text LIKE CONCAT('%', m.code, '%')
+      );
+END$$
+
+-- Trigger: Notify admins on user insert
+CREATE TRIGGER NotifyAdminsOnUserInsert
+AFTER INSERT ON User
+FOR EACH ROW
+BEGIN
+    DECLARE adminId INT;
+    DECLARE done INT DEFAULT 0;
+    DECLARE adminCursor CURSOR FOR SELECT id FROM User WHERE roleId = 4;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    OPEN adminCursor;
+    read_loop: LOOP
+        FETCH adminCursor INTO adminId;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+
+        INSERT INTO Notification (userId, type, text, machineId)
+        VALUES (
+            adminId,
+            'User_Created',
+            CONCAT('A new user (', NEW.firstname, ' ', NEW.lastname, ') with ID ', NEW.id, ' has been created.'),
+            NULL
+        );
+    END LOOP;
+    CLOSE adminCursor;
+END$$
+
+-- Trigger: Notify admins on user update
+CREATE TRIGGER NotifyAdminsOnUserUpdate
+AFTER UPDATE ON User
+FOR EACH ROW
+BEGIN
+    DECLARE adminId INT;
+    DECLARE done INT DEFAULT 0;
+    DECLARE adminCursor CURSOR FOR SELECT id FROM User WHERE roleId = 4;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    OPEN adminCursor;
+    read_loop: LOOP
+        FETCH adminCursor INTO adminId;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+
+        INSERT INTO Notification (userId, type, text, machineId)
+        VALUES (
+            adminId,
+            'User_Updated',
+            CONCAT('User (', NEW.firstname, ' ', NEW.lastname, ') with ID ', NEW.id, ' has been updated.'),
+            NULL
+        );
+    END LOOP;
+    CLOSE adminCursor;
+END$$
+
+-- Reset the delimiter
+DELIMITER ;
+```
